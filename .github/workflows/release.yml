@@ -1,0 +1,107 @@
+# Baut Snippy und veröffentlicht das Setup. Die Version steht nur in pyproject.toml.
+#
+# - Push auf main: gibt es zur Version noch kein Release, wird es erstellt (Tag v<Version>, Commits seit dem letzten
+#   Release als Notizen, Setup angehängt). Sonst passiert nichts; für ein neues Release die Version erhöhen.
+# - Von Hand veröffentlichtes Release: Setup wird angehängt (Tag muss zur Version passen).
+# - Von Hand gestartet mit einem Tag: Setup eines bestehenden Releases neu bauen; ersetzt die Datei (--clobber).
+name: Release
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag eines bestehenden Releases, z. B. v0.1.0"
+        required: true
+
+permissions:
+  contents: write  # Tag, Release und Datei anlegen
+
+concurrency:
+  group: release  # zwei schnelle Merges nacheinander, nicht gleichzeitig
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      # über env statt direkt im Skript, damit ein Tag-Name nie als Befehl ausgeführt wird; leer bei Push
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG || github.sha }}
+          fetch-depth: 0  # ganze Historie mit Tags, für die Commits seit dem letzten Release
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Version prüfen
+        id: plan
+        run: |
+          $version = python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])"
+          if ($env:TAG) {
+            if ("v$version" -ne $env:TAG) { throw "Tag $env:TAG passt nicht zur Version $version in pyproject.toml" }
+            $mode = "attach"
+          } else {
+            git ls-remote --exit-code --tags origin "refs/tags/v$version" | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+              $mode = "skip"
+              Write-Output "::notice::Release v$version gibt es schon. Für ein neues Release die Version in pyproject.toml erhöhen."
+            } elseif ($LASTEXITCODE -eq 2) {
+              $mode = "create"  # 2 = Tag nicht gefunden
+            } else {
+              throw "Tags konnten nicht gelesen werden (git ls-remote: $LASTEXITCODE)"
+            }
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "mode=$mode" >> $env:GITHUB_OUTPUT
+          exit 0  # sonst zählt der Exit-Code von git ls-remote als Fehler
+      - if: steps.plan.outputs.mode != 'skip'
+        run: python -m pip install -e ".[dev,build]"
+      # je ein Befehl pro Schritt: PowerShell wertet nur den Exit-Code des letzten Befehls aus
+      - if: steps.plan.outputs.mode != 'skip'
+        run: ruff check .
+      - if: steps.plan.outputs.mode != 'skip'
+        run: python -m pytest -q
+      - name: Inno Setup installieren
+        if: steps.plan.outputs.mode != 'skip'
+        run: choco install innosetup --version=6.7.1 -y --no-progress
+      - if: steps.plan.outputs.mode != 'skip'
+        run: python scripts/build.py
+      - name: Release erstellen
+        if: steps.plan.outputs.mode == 'create'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          $setup = "dist/Snippy-Setup-$env:VERSION.exe"
+          $sha = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
+          $notes = @'
+          **Download:** `Snippy-Setup-{version}.exe` below. Installs for the current user, no admin rights needed.
+
+          The installer is not signed yet, so Windows SmartScreen shows a warning on first launch: “More info” → “Run anyway”.
+
+          SHA-256: `{sha}`
+          '@
+          $notes = $notes.Replace("{version}", $env:VERSION).Replace("{sha}", $sha)
+          # Betreffzeilen der Commits seit dem letzten Release-Tag (beim ersten Release: alle)
+          $previous = git tag --list "v*" --merged HEAD --sort=-v:refname | Select-Object -First 1
+          $range = if ($previous) { "$previous..HEAD" } else { "HEAD" }
+          $changes = git log --no-merges --format="- %s" $range
+          if ($LASTEXITCODE -ne 0) { throw "git log fehlgeschlagen" }
+          $notes += "`n`n### Changes`n" + ($changes -join "`n")
+          if ($previous) {
+            $notes += "`n`n**Full Changelog:** $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/compare/$previous...v$env:VERSION"
+          }
+          # Datei gleich beim Erstellen anhängen, damit es kein Release ohne Setup gibt
+          gh release create "v$env:VERSION" $setup --target $env:GITHUB_SHA --title "Snippy $env:VERSION" --notes $notes
+      - name: Setup ans Release hängen
+        if: steps.plan.outputs.mode == 'attach'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload $env:TAG "dist/Snippy-Setup-${{ steps.plan.outputs.version }}.exe" --clobber

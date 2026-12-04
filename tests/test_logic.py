@@ -4,7 +4,7 @@ import pytest
 from PySide6.QtCore import QPoint, QRect, QSize
 from PySide6.QtGui import QColor, QFont, QFontMetrics
 
-from snippy import geometry, hotkey, magnifier, settings
+from snippy import geometry, hotkey, i18n, magnifier, settings
 from snippy.hotkey import MOD_ALT, MOD_CONTROL, MOD_SHIFT, parse_hotkey
 from snippy.output import unique_path
 
@@ -91,8 +91,10 @@ def test_magnifier_hint_fits(qapp):
     """Der Hinweis unter der Farbe darf nicht abgeschnitten werden (Overlay zeichnet mit der Standardschrift)."""
     width = magnifier.box_size(True).width() - 16
     metrics = QFontMetrics(QFont())
-    for line in magnifier.HINT_LINES:
-        assert metrics.horizontalAdvance(line) <= width, line
+    for language in ("de", "en"):
+        i18n.set_language(language)
+        for line in map(i18n.t, magnifier.HINT_LINES):
+            assert metrics.horizontalAdvance(line) <= width, line
     assert metrics.horizontalAdvance("rgb(255, 255, 255)") <= width - 16  # neben dem Farbquadrat
 
 
