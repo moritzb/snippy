@@ -40,14 +40,14 @@ the mouse wheel steps down to smaller elements.
 <td width="33%" valign="top">
 
 ### ✏️ Draw right away
-Rectangle, ellipse, line, arrow, pen, highlighter, text, pixelate, blur, numbered markers, eraser.
+Rectangle, ellipse, line, arrow, pen, highlighter, text, pixelate, blur, spotlight, numbered markers, eraser.
 Size via mouse wheel.
 
 </td>
 <td width="33%" valign="top">
 
 ### 📌 Pin to screen
-The snippet floats above all windows, with zoom and shadow. Right-click to keep drawing on it.
+The snippet floats above all windows, with zoom, shadow and adjustable opacity. Right-click to keep drawing on it.
 
 </td>
 </tr>
@@ -55,7 +55,8 @@ The snippet floats above all windows, with zoom and shadow. Right-click to keep 
 <td valign="top">
 
 ### 🔤 Text recognition
-Select text in the image and copy it as text. Uses the built-in Windows OCR, offline.
+Select text in the image and copy it as text. One click also covers sensitive data such as email addresses,
+IBANs and generated passwords. Uses the built-in Windows OCR, offline.
 
 </td>
 <td valign="top">
@@ -75,7 +76,8 @@ A separate hotkey: select, and the snippet is on the clipboard instantly, no too
 <td valign="top">
 
 ### 🧰 Tidy toolbar
-After selecting, only the actions show up. One click on the pen reveals the drawing tools.
+After selecting, only the actions show up. One click on the pen reveals the drawing tools, or show them right
+away.
 
 </td>
 <td valign="top">
@@ -136,6 +138,8 @@ English or German Windows it is usually installed already.
 | Mouse wheel with a tool | stroke width or size before drawing (and of the shape just drawn) |
 | Click a drawing (no tool) | move it; the mouse wheel resizes it, <kbd>Del</kbd> deletes it |
 | "Filled" (rectangle/ellipse) | filled instead of outline only |
+| "Cover sensitive data" | recognizes text and covers what is enabled in the settings; the covers are normal drawings (move, delete, undo) |
+| Spotlight | dims everything outside the drawn rectangles |
 | "Recognize text" | recognized words are highlighted; drag or double-click selects, <kbd>Ctrl</kbd>+<kbd>A</kbd> selects all, <kbd>Enter</kbd> copies |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | undo / redo |
 | Text tool | <kbd>Enter</kbd> confirms, <kbd>Shift</kbd>+<kbd>Enter</kbd> adds a new line |
@@ -150,8 +154,9 @@ English or German Windows it is usually installed already.
 | Input | Effect |
 |---|---|
 | Mouse wheel | zoom |
+| <kbd>Ctrl</kbd>+mouse wheel | opacity (20–100 %) |
 | Drag | move |
-| Right-click | edit, copy, save, shadow on/off, original size, close |
+| Right-click | edit, copy, save, shadow on/off, original size, opacity, close |
 | Double-click / <kbd>Esc</kbd> | close |
 | Right-click → Edit | the same toolbar as when capturing, already expanded; drawings from the capture stay editable |
 | While editing | <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the image or the selected text (the image stays open); <kbd>Esc</kbd> first leaves text mode/the tool, then editing |
@@ -163,13 +168,20 @@ English or German Windows it is usually installed already.
 Tray icon → right-click → **Settings**
 
 - **General:** hotkeys for capture and quick copy. Click the field and press the combination; if it is already
-  taken, the field tells you by what. Also the language (automatic follows Windows, or English/German), the shadow for
+  taken, the field tells you by what. × switches a hotkey off, e.g. if you only want quick copy; the tray icon
+  always works. Also the language (automatic follows Windows, or English/German), the shadow for
   pinned images and "Start with Windows".
 - **Save:** folder (default `Pictures\Snippy`) and format (PNG/JPG).
 - **Toolbar:** add, remove and reorder items via drag and drop; a placeholder shows where they will land.
-  Undo/redo are always included, keyboard shortcuts work even without a button.
+  Undo/redo are always included, keyboard shortcuts work even without a button. Optionally the drawing tools show up
+  right after selecting, without "Edit".
+- **Sensitive data:** what "Cover sensitive data" looks for (email addresses, phone numbers, IBANs, credit card
+  numbers, passwords and keys, each on its own), how it covers (black bar, pixelate, blur) and whether it covers
+  automatically right after selecting.
 
 <p align="center"><img src="docs/images/settings-toolbar-en.png" width="620" alt="Customize the toolbar via drag and drop"></p>
+
+Version and licenses: tray icon → right-click → **About Snippy**.
 
 Settings are stored in `%APPDATA%\Snippy\settings.json` and are kept across updates.
 

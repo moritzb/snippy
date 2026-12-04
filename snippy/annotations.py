@@ -7,14 +7,16 @@ eine Liste von Listen.
 import math
 from dataclasses import dataclass, replace
 
-from PySide6.QtCore import QLineF, QPoint, QPointF, QRect, QSize, Qt
+from PySide6.QtCore import QLineF, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPainterPath, QPen, QPolygonF
 
 from . import geometry
 
-TOOLS = ("rect", "ellipse", "line", "arrow", "pen", "marker", "text", "mosaic", "blur", "counter", "eraser")
+TOOLS = ("rect", "ellipse", "line", "arrow", "pen", "marker", "text", "mosaic", "blur", "spotlight", "counter", "eraser")
 
 FILLABLE = ("rect", "ellipse")
+NO_OPTIONS = ("eraser", "spotlight")  # ohne Farbe und Größe: keine Optionszeile
+SPOTLIGHT_DIM = QColor(0, 0, 0, 150)
 MIN_SIZE, MAX_SIZE = 1, 30
 DEFAULT_SIZE = 4  # Strichstärke beim ersten Start; danach per Mausrad
 STROKE_TOOLS = ("line", "arrow", "pen", "marker")  # zeichnen eine Linie: Mauszeiger zeigt deren Breite
@@ -98,7 +100,9 @@ class Shape:
 
     # ---------- Zeichnen ----------
     def paint(self, p: QPainter, image: QImage, dpr: float):
-        """image/dpr: der eingefrorene Screenshot, für Mosaik und Weichzeichnen."""
+        """image/dpr: der eingefrorene Screenshot, für Mosaik und Weichzeichnen. Spotlights malt paint_all."""
+        if self.kind == "spotlight":
+            return
         p.save()
         p.setRenderHint(QPainter.Antialiasing)
         stroke = self.stroke()
@@ -132,6 +136,20 @@ class Shape:
             p.setFont(self.font())
             p.drawText(self.text_rect(), Qt.AlignLeft | Qt.AlignTop, self.text)
         p.restore()
+
+
+def paint_all(p: QPainter, shapes: list[Shape], image: QImage, dpr: float, area: QRect):
+    """Alle Zeichnungen, danach außerhalb der Spotlights abdunkeln (auch Zeichnungen dort)."""
+    for shape in shapes:
+        shape.paint(p, image, dpr)
+    lights = [shape.rect() for shape in shapes if shape.kind == "spotlight"]
+    if lights:
+        dimmed = QPainterPath()
+        dimmed.addRect(QRectF(area))
+        holes = QPainterPath()
+        for light in lights:
+            holes.addRect(QRectF(light))
+        p.fillPath(dimmed.subtracted(holes), SPOTLIGHT_DIM)
 
 
 def make(tool: str, start: QPoint, color: QColor, size: int, shapes: list[Shape], filled: bool = False) -> Shape:

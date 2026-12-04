@@ -15,9 +15,9 @@ from functools import lru_cache
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QCursor, QGuiApplication, QKeySequence, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import QApplication, QFrame, QPlainTextEdit, QToolTip
+from PySide6.QtWidgets import QApplication, QFrame, QPlainTextEdit, QToolButton, QToolTip
 
-from . import annotations, geometry, ocr, style
+from . import annotations, geometry, ocr, redact, style
 from .annotations import Shape
 from .i18n import t
 from .toolbar import Toolbar
@@ -133,6 +133,8 @@ class Editing:
             self.undo()
         elif name == "redo":
             self.redo()
+        elif name == "redact":
+            self.redact_sensitive()
         else:
             self.run_action(name)
 
@@ -190,7 +192,7 @@ class Editing:
         False: nichts davon, der Host entscheidet (Fenster-Ebene oder Zoom).
         """
         tool = self.toolbar.tool
-        if tool and tool != "eraser":
+        if tool and tool not in annotations.NO_OPTIONS:
             if self.picked is not None:  # frisch gezeichnet: Form und Werkzeug wachsen gemeinsam
                 self.resize_picked(steps)
                 level = self.shapes[self.picked].size
@@ -238,45 +240,72 @@ class Editing:
         if self.shapes:
             p = QPainter(image)
             p.translate(-offset)
-            for shape in self.shapes:
-                shape.paint(p, self.image, self.dpr)
+            annotations.paint_all(p, self.shapes, self.image, self.dpr, self.edit_area())
             p.end()
         return image
 
     # ---------- Text erkennen und markieren ----------
+    def _recognize(self) -> tuple[list[ocr.Word], str]:
+        """Text im Bereich erkennen (ohne Zeichnungen), Wörter in Bildkoordinaten; ohne Wörter auch der Grund."""
+        area = self.edit_area()
+        raw = self.image.copy(geometry.to_device(area, self.dpr))
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            words = ocr.recognize(raw)
+        except (OSError, RuntimeError) as e:  # WinRT-Fehler kommen als OSError
+            return [], t("Texterkennung fehlgeschlagen: {error}").format(error=e)
+        finally:
+            QApplication.restoreOverrideCursor()
+        # echte Pixel des Ausschnitts -> Bildkoordinaten
+        origin = area.topLeft()
+        return [
+            replace(w, rect=QRect(origin + QPoint(round(w.rect.x() / self.dpr), round(w.rect.y() / self.dpr)),
+                                  origin + QPoint(round((w.rect.x() + w.rect.width()) / self.dpr) - 1,
+                                                  round((w.rect.y() + w.rect.height()) / self.dpr) - 1)))
+            for w in words
+        ], t("Kein Text erkannt")
+
     def _ocr_toggled(self, on: bool):
         if not on:
             self.exit_text_mode()
             return
         self.commit_text()
         self.toolbar.clear_tool()
-        area = self.edit_area()
-        raw = self.image.copy(geometry.to_device(area, self.dpr))  # ohne Zeichnungen
-        QApplication.setOverrideCursor(Qt.WaitCursor)
-        try:
-            words = ocr.recognize(raw)
-        except (OSError, RuntimeError) as e:  # WinRT-Fehler kommen als OSError
-            words, problem = [], t("Texterkennung fehlgeschlagen: {error}").format(error=e)
-        else:
-            problem = t("Kein Text erkannt")
-        finally:
-            QApplication.restoreOverrideCursor()
+        words, problem = self._recognize()
         if not words:
             self.toolbar.set_ocr_checked(False)
-            button = self.toolbar.ocr_button
-            QToolTip.showText(button.mapToGlobal(button.rect().bottomLeft()), problem, button)
+            self._hint(self.toolbar.ocr_button, problem)
             return
-        # echte Pixel des Ausschnitts -> Bildkoordinaten
-        origin = area.topLeft()
-        self.ocr_words = [
-            replace(w, rect=QRect(origin + QPoint(round(w.rect.x() / self.dpr), round(w.rect.y() / self.dpr)),
-                                  origin + QPoint(round((w.rect.x() + w.rect.width()) / self.dpr) - 1,
-                                                  round((w.rect.y() + w.rect.height()) / self.dpr) - 1)))
-            for w in words
-        ]
+        self.ocr_words = words
         self.ocr_anchor = self.ocr_end = None
         self.picked = None
         self.update()
+
+    def redact_sensitive(self):
+        """Sensibles per Texterkennung suchen und mit normalen Zeichnungen abdecken; ein Schritt für Rückgängig."""
+        self.commit_text()
+        self.exit_text_mode()
+        self.toolbar.clear_tool()
+        button = self.toolbar.findChild(QToolButton, "redact")
+        if not redact.Options.categories:
+            self._hint(button, t("Nichts zum Abdecken ausgewählt (Einstellungen → Sensibles)"))
+            return
+        words, problem = self._recognize()
+        covers = [redact.cover(rect, redact.Options.style) for rect in redact.find(words, redact.Options.categories)]
+        new = [c for c in covers if not any(s.kind == c.kind and s.points == c.points for s in self.shapes)]
+        if new:
+            self._commit([*self.shapes, *new])
+            message = t("Abgedeckt: {count}").format(count=len(new))
+        elif covers:
+            message = t("Schon alles abgedeckt")
+        else:
+            message = t("Nichts Sensibles gefunden") if words else problem
+        self._hint(button, message)
+
+    def _hint(self, button: QToolButton, text: str):
+        """Kurze Meldung unter dem Knopf, oder unter der Leiste, wenn der Knopf ausgeblendet ist."""
+        anchor = button if button.isVisible() else self.toolbar
+        QToolTip.showText(anchor.mapToGlobal(anchor.rect().bottomLeft()), text, anchor)
 
     def exit_text_mode(self):
         if self.ocr_words is None:
@@ -405,8 +434,8 @@ class Editing:
 
     # ---------- Zeichnen (der Host setzt Ausschnitt und Umrechnung auf dem Painter) ----------
     def _paint_edits(self, p: QPainter):
-        for shape in [*self.shapes, *([self.draft] if self.draft else [])]:
-            shape.paint(p, self.image, self.dpr)
+        annotations.paint_all(p, [*self.shapes, *([self.draft] if self.draft else [])], self.image, self.dpr,
+                              self.edit_area())
         if self.picked is not None:
             p.setPen(QPen(style.ACCENT, 1, Qt.DashLine))
             p.setBrush(Qt.NoBrush)

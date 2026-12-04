@@ -199,8 +199,7 @@ class ToolbarEditor(QWidget):
             layout.addWidget(spare)
         hint = QLabel(t("Elemente in die Werkzeugleiste ziehen, um sie hinzuzufügen, oder heraus, um sie zu entfernen. "
                       "Innerhalb der Leiste ändert Ziehen die Reihenfolge. Ein Klick fügt ein Element hinzu bzw. "
-                      "entfernt es. Nach dem Markieren zeigt die Leiste nur die Aktionen; „Bearbeiten“ (Stift-Symbol) "
-                      "blendet Werkzeuge und Rückgängig/Wiederholen ein. Tastenkürzel wie Enter, Strg+S, Strg+Z, F3 und Esc "
+                      "entfernt es. Tastenkürzel wie Enter, Strg+S, Strg+Z, F3 und Esc "
                       "funktionieren auch ohne Schaltfläche."),
                       wordWrap=True, styleSheet="color: #707070;")
         layout.addSpacing(6)

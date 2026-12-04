@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import hotkey
+from . import hotkey, redact
 from .i18n import LANGUAGES, t
 from .settings import FORMATS
 from .toolbar_editor import ToolbarEditor
@@ -31,7 +31,7 @@ UNSUPPORTED = ("Diese Taste geht nicht als Hotkey. Möglich: A–Z, 0–9, F1–
 class HotkeyField(QWidget):
     """Klick aufs Feld, dann die Kombination drücken. Darunter steht, wofür sie schon benutzt wird."""
 
-    def __init__(self, text: str, optional: bool):
+    def __init__(self, text: str):
         super().__init__()
         self.text = text
         self.check = lambda _text: None  # setzt das Fenster, weil es die anderen Felder kennt
@@ -43,10 +43,9 @@ class HotkeyField(QWidget):
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.button, 1)
-        if optional:
-            clear = QToolButton(text="×", toolTip=t("Ausschalten"))
-            clear.clicked.connect(lambda: self.set_text(""))
-            row.addWidget(clear)
+        clear = QToolButton(text="×", toolTip=t("Ausschalten"))
+        clear.clicked.connect(lambda: self.set_text(""))
+        row.addWidget(clear)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(row)
@@ -106,8 +105,9 @@ class SettingsWindow(QDialog):
         self.setWindowTitle(t("Snippy – Einstellungen"))
         self._on_apply = on_apply
 
-        self.hotkey = HotkeyField(settings["hotkey"], optional=False)
-        self.quick_hotkey = HotkeyField(settings["quick_hotkey"], optional=True)
+        # beide abschaltbar, z. B. für nur Schnellkopie; aufnehmen geht immer auch per Tray-Icon
+        self.hotkey = HotkeyField(settings["hotkey"])
+        self.quick_hotkey = HotkeyField(settings["quick_hotkey"])
         # Snippys eigene, gerade registrierte Hotkeys gelten nicht als „belegt“; nach Übernehmen sind es die neuen
         self.owned = {settings["hotkey"], settings["quick_hotkey"]}
         self.hotkey.check = lambda text: hotkey.check(text, self.owned, {t("Schnellkopie"): self.quick_hotkey.text})
@@ -139,10 +139,39 @@ class SettingsWindow(QDialog):
         saving = _form((t("Speicherordner"), folder), (t("Dateiformat"), self.format))
 
         self.toolbar_editor = ToolbarEditor(settings["tools"], settings["actions"])
+        self.toolbar_expanded = QCheckBox(t("Werkzeuge gleich nach dem Markieren zeigen (ohne „Bearbeiten“)"),
+                                          checked=settings["toolbar_expanded"])
+        bar = QWidget()
+        bar_layout = QVBoxLayout(bar)
+        bar_layout.addWidget(self.toolbar_editor)
+        bar_layout.addWidget(self.toolbar_expanded)
+
+        self.redact = {name: QCheckBox(t(label), checked=name in settings["redact"])
+                       for name, label in redact.LABELS.items()}
+        self.redact_style = QComboBox()
+        self.redact_style.addItems([t(redact.STYLE_LABELS[name]) for name in redact.STYLES])
+        self.redact_style.setCurrentIndex(redact.STYLES.index(settings["redact_style"]))
+        self.redact_auto = QCheckBox(t("Nach dem Markieren automatisch abdecken"), checked=settings["redact_auto"])
+        sensitive = QWidget()
+        sensitive_layout = QVBoxLayout(sensitive)
+        sensitive_layout.addWidget(QLabel(t("„Sensibles abdecken“ sucht per Texterkennung nach:")))
+        for box in self.redact.values():
+            sensitive_layout.addWidget(box)
+        sensitive_layout.addSpacing(10)
+        cover = _form((t("Abdecken mit"), self.redact_style), ("", self.redact_auto))
+        cover.layout().setContentsMargins(0, 0, 0, 0)  # bündig mit den Kästchen darüber
+        sensitive_layout.addWidget(cover)
+        sensitive_layout.addWidget(QLabel(
+            t("Abdeckungen sind normale Zeichnungen: verschieben, löschen und rückgängig machen wie gewohnt. "
+              "Die Erkennung kann etwas übersehen, deshalb vor dem Teilen kurz prüfen."),
+            wordWrap=True, styleSheet="color: #707070;"))
+        sensitive_layout.addStretch()
+
         self.tabs = tabs = QTabWidget()
         tabs.addTab(general, t("Allgemein"))
         tabs.addTab(saving, t("Speichern"))
-        tabs.addTab(self.toolbar_editor, t("Leiste"))
+        tabs.addTab(bar, t("Leiste"))
+        tabs.addTab(sensitive, t("Sensibles"))
 
         self.error = QLabel(styleSheet="color: #C42B1C;", wordWrap=True)
         self.error.hide()
@@ -173,6 +202,10 @@ class SettingsWindow(QDialog):
             "language": LANGUAGES[self.language.currentIndex()],
             "tools": self.toolbar_editor.values()[0],
             "actions": self.toolbar_editor.values()[1],
+            "toolbar_expanded": self.toolbar_expanded.isChecked(),
+            "redact": [name for name, box in self.redact.items() if box.isChecked()],
+            "redact_style": redact.STYLES[self.redact_style.currentIndex()],
+            "redact_auto": self.redact_auto.isChecked(),
         }
 
     def _apply(self, close: bool = True):
@@ -183,8 +216,6 @@ class SettingsWindow(QDialog):
             note = field.check(field.text) if field.text else None
             if note is not None and note[0] == "error":
                 problem = note[1]
-        if not new["hotkey"]:
-            problem = t("Bitte einen Hotkey für die Aufnahme festlegen.")
         if not new["save_dir"]:
             problem = t("Bitte einen Speicherordner angeben.")
         problem = problem or self._on_apply(new, self.autostart.isChecked())

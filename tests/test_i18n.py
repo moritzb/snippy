@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from PySide6.QtCore import QEvent, QLocale
 from PySide6.QtWidgets import QAbstractButton, QApplication, QComboBox, QLabel, QTabWidget, QWidget
 
-from snippy import autostart, hotkey, i18n, magnifier, settings, settings_window, toolbar
+from snippy import autostart, hotkey, i18n, magnifier, redact, settings, settings_window, toolbar
 from snippy.app import SnippyApp
 from snippy.i18n import EN, t
 from snippy.settings_window import SettingsWindow
@@ -24,7 +24,7 @@ def texts_in_code() -> set[str]:
             if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "t" and node.args \
                     and isinstance(node.args[0], ast.Constant):
                 found.add(node.args[0].value)
-    tables = (toolbar.TOOL_TIPS, toolbar.HISTORY_TIPS, toolbar.ACTION_TIPS)
+    tables = (toolbar.TOOL_TIPS, toolbar.HISTORY_TIPS, toolbar.ACTION_TIPS, redact.LABELS, redact.STYLE_LABELS)
     found |= {text for table in tables for text in table.values()}
     found |= set(hotkey._KNOWN.values()) | set(magnifier.HINT_LINES) | {settings_window.UNSUPPORTED}
     return found

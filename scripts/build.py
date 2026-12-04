@@ -41,6 +41,7 @@ PyInstaller.__main__.run([
     "--clean",
     "--icon", str(icon),
     "--paths", str(ROOT),
+    "--add-data", f"{ROOT / 'pyproject.toml'};.",  # Version für „Über Snippy“, liegt dort wie im Quellordner
     "--distpath", str(DIST),
     "--workpath", str(WORK),
     "--specpath", str(WORK),

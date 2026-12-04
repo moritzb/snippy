@@ -40,14 +40,16 @@ das Mausrad wechselt zu kleineren Elementen.
 <td width="33%" valign="top">
 
 ### ✏️ Direkt zeichnen
-Rechteck, Ellipse, Linie, Pfeil, Stift, Marker, Text, Verpixeln, Weichzeichnen, nummerierte Punkte, Radiergummi.
+Rechteck, Ellipse, Linie, Pfeil, Stift, Marker, Text, Verpixeln, Weichzeichnen, Spotlight, nummerierte Punkte,
+Radiergummi.
 Größe per Mausrad.
 
 </td>
 <td width="33%" valign="top">
 
 ### 📌 Anheften
-Der Ausschnitt schwebt über allen Fenstern, mit Zoom und Schatten. Per Rechtsklick lässt er sich weiter bemalen.
+Der Ausschnitt schwebt über allen Fenstern, mit Zoom, Schatten und einstellbarer Deckkraft. Per Rechtsklick lässt er
+sich weiter bemalen.
 
 </td>
 </tr>
@@ -55,7 +57,8 @@ Der Ausschnitt schwebt über allen Fenstern, mit Zoom und Schatten. Per Rechtskl
 <td valign="top">
 
 ### 🔤 Texterkennung
-Text im Bild markieren und als Text kopieren. Mit der eingebauten Windows-Texterkennung, offline.
+Text im Bild markieren und als Text kopieren. Ein Klick deckt auch Sensibles wie E-Mail-Adressen, IBANs und
+generierte Passwörter ab. Mit der eingebauten Windows-Texterkennung, offline.
 
 </td>
 <td valign="top">
@@ -75,7 +78,8 @@ Eigener Hotkey: markieren, und der Ausschnitt ist sofort in der Zwischenablage, 
 <td valign="top">
 
 ### 🧰 Aufgeräumte Leiste
-Nach dem Markieren nur die Aktionen. Ein Klick auf den Stift blendet die Werkzeuge ein.
+Nach dem Markieren nur die Aktionen. Ein Klick auf den Stift blendet die Werkzeuge ein, auf Wunsch sind sie gleich
+da.
 
 </td>
 <td valign="top">
@@ -136,6 +140,8 @@ Texterkennung; bei deutschem oder englischem Windows ist das normalerweise schon
 | Mausrad mit Werkzeug | Strichstärke bzw. Größe vor dem Zeichnen (und die der gerade gezeichneten Form) |
 | Zeichnung anklicken (ohne Werkzeug) | verschieben; Mausrad ändert ihre Größe, <kbd>Entf</kbd> löscht sie |
 | „Gefüllt“ (Rechteck/Ellipse) | ausgefüllt statt nur Rahmen |
+| „Sensibles abdecken“ | erkennt Text und deckt ab, was in den Einstellungen gewählt ist; die Abdeckungen sind normale Zeichnungen (verschieben, löschen, rückgängig) |
+| Spotlight | dunkelt alles außerhalb der gezogenen Rechtecke ab |
 | „Text erkennen“ | erkannte Wörter werden hinterlegt; Ziehen oder Doppelklick markiert, <kbd>Strg</kbd>+<kbd>A</kbd> alles, <kbd>Enter</kbd> kopiert |
 | <kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> | rückgängig / wiederholen |
 | Text-Werkzeug | <kbd>Enter</kbd> übernimmt, <kbd>Shift</kbd>+<kbd>Enter</kbd> macht eine neue Zeile |
@@ -150,8 +156,9 @@ Texterkennung; bei deutschem oder englischem Windows ist das normalerweise schon
 | Eingabe | Wirkung |
 |---|---|
 | Mausrad | zoomen |
+| <kbd>Strg</kbd>+Mausrad | Deckkraft (20–100 %) |
 | Ziehen | verschieben |
-| Rechtsklick | Bearbeiten, Kopieren, Speichern, Schatten an/aus, Originalgröße, Schließen |
+| Rechtsklick | Bearbeiten, Kopieren, Speichern, Schatten an/aus, Originalgröße, Deckkraft, Schließen |
 | Doppelklick / <kbd>Esc</kbd> | schließen |
 | Rechtsklick → Bearbeiten | dieselbe Leiste wie bei der Aufnahme, gleich aufgeklappt; Zeichnungen aus der Aufnahme bleiben bearbeitbar |
 | Beim Bearbeiten | <kbd>Strg</kbd>+<kbd>C</kbd> kopiert Bild bzw. markierten Text (das Bild bleibt offen); <kbd>Esc</kbd> beendet erst Textmodus/Werkzeug, dann das Bearbeiten |
@@ -163,13 +170,20 @@ Texterkennung; bei deutschem oder englischem Windows ist das normalerweise schon
 Tray-Icon → Rechtsklick → **Einstellungen**
 
 - **Allgemein:** Hotkeys für Aufnahme und Schnellkopie. Feld anklicken und die Kombination drücken; ist sie schon
-  belegt, steht darunter, wofür. Außerdem die Sprache (automatisch wie Windows, oder Deutsch/Englisch), Schatten bei
+  belegt, steht darunter, wofür. × schaltet einen Hotkey ab, z. B. wenn man nur die Schnellkopie will; das Tray-Icon
+  geht immer. Außerdem die Sprache (automatisch wie Windows, oder Deutsch/Englisch), Schatten bei
   angehefteten Bildern und „Mit Windows starten“.
 - **Speichern:** Ordner (Standard `Bilder\Snippy`) und Format (PNG/JPG).
 - **Leiste:** Elemente per Drag & Drop hinzufügen, entfernen und anordnen; ein Platzhalter zeigt, wo sie landen.
-  Rückgängig/Wiederholen sind immer dabei, Tastenkürzel funktionieren auch ohne Schaltfläche.
+  Rückgängig/Wiederholen sind immer dabei, Tastenkürzel funktionieren auch ohne Schaltfläche. Auf Wunsch erscheinen
+  die Werkzeuge gleich nach dem Markieren, ohne „Bearbeiten“.
+- **Sensibles:** wonach „Sensibles abdecken“ sucht (E-Mail-Adressen, Telefonnummern, IBANs, Kreditkartennummern,
+  Passwörter und Schlüssel, jeweils einzeln), womit abgedeckt wird (schwarzer Balken, Verpixeln, Weichzeichnen) und ob
+  gleich nach dem Markieren automatisch abgedeckt wird.
 
 <p align="center"><img src="docs/images/settings-toolbar.png" width="620" alt="Werkzeugleiste anpassen per Drag & Drop"></p>
+
+Version und Lizenzen: Tray-Icon → Rechtsklick → **Über Snippy**.
 
 Die Einstellungen liegen in `%APPDATA%\Snippy\settings.json` und bleiben bei Updates erhalten.
 

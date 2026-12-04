@@ -1,6 +1,6 @@
 ﻿"""Toolbar an der Auswahl: Werkzeuge | Rückgängig/Wiederholen | Aktionen; darunter Farbe und Größe.
 
-Anfangs eingeklappt: nur der Bearbeiten-Knopf und die Aktionen. Ein Klick auf Bearbeiten blendet Werkzeuge und
+Anfangs eingeklappt (einstellbar): nur der Bearbeiten-Knopf und die Aktionen. Ein Klick auf Bearbeiten blendet Werkzeuge und
 Rückgängig/Wiederholen ein und verschwindet; wieder einklappen geht nicht, damit die Leiste nicht wächst.
 """
 
@@ -16,6 +16,7 @@ COLORS = ("#FF3B30", "#FF9500", "#FFCC00", "#34C759", "#1A9FFF", "#AF52DE", "#00
 TOOL_TIPS = {
     "rect": "Rechteck", "ellipse": "Ellipse", "line": "Linie", "arrow": "Pfeil", "pen": "Stift",
     "marker": "Marker", "text": "Text", "mosaic": "Verpixeln", "blur": "Weichzeichnen",
+    "spotlight": "Spotlight: alles außerhalb abdunkeln",
     "counter": "Nummerierte Punkte", "eraser": "Radiergummi (Zeichnung anklicken)",
 }
 ICON_UNDO, ICON_REDO = "", ""
@@ -23,12 +24,14 @@ ICON_EDIT = ""  # Stift aus Segoe Fluent Icons
 HISTORY_TIPS = {"undo": "Rückgängig (Strg+Z)", "redo": "Wiederholen (Strg+Y)"}  # immer bei den Werkzeugen
 # Knöpfe rechts davon, in dieser Reihenfolge; im Einstellungsfenster einzeln abwählbar
 ACTION_TIPS = {
-    "ocr": "Text erkennen: Wörter markieren und kopieren", "pin": "Anheften (F3)", "save": "Speichern (Strg+S)",
+    "ocr": "Text erkennen: Wörter markieren und kopieren",
+    "redact": "Sensibles abdecken (E-Mails, Passwörter …, einstellbar)",
+    "pin": "Anheften (F3)", "save": "Speichern (Strg+S)",
     "close": "Abbrechen (Esc)", "copy": "Kopieren (Enter / Strg+C)",
 }
 ACTIONS = tuple(ACTION_TIPS)
 ACTION_GLYPHS = {"undo": ICON_UNDO, "redo": ICON_REDO, "pin": style.ICON_PIN, "save": style.ICON_SAVE,
-                 "close": style.ICON_CLOSE, "copy": style.ICON_COPY}  # "ocr" hat ein gezeichnetes Icon
+                 "close": style.ICON_CLOSE, "copy": style.ICON_COPY}  # "ocr" und "redact" sind gezeichnet
 
 
 def _ordered(names: tuple[str, ...], chosen: tuple[str, ...]) -> list[str]:
@@ -108,6 +111,21 @@ def tool_icon(kind: str) -> QIcon:
             p.drawLine(QPointF(x, y), QPointF(x, y + 4 * dy))
         p.drawLine(QPointF(7, 7.5), QPointF(13, 7.5))
         p.drawLine(QPointF(10, 7.5), QPointF(10, 13.5))
+    elif kind == "spotlight":  # Rahmen hell, ringsum abgedunkelt
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(232, 232, 232, 110))
+        dimmed = QPainterPath()
+        dimmed.addRect(QRectF(2, 3, 16, 14))
+        dimmed.addRect(QRectF(6, 7, 8, 6))  # zweites Rechteck: Loch (Füllregel OddEven)
+        p.drawPath(dimmed)
+        p.setPen(QPen(style.PANEL_TEXT, 1.6))
+        p.setBrush(Qt.NoBrush)
+        p.drawRect(QRectF(6, 7, 8, 6))
+    elif kind == "redact":  # Textzeilen, eine davon geschwärzt
+        p.drawLine(QPointF(3, 5), QPointF(17, 5))
+        p.drawLine(QPointF(3, 15), QPointF(12, 15))
+        p.setBrush(style.PANEL_TEXT)
+        p.drawRoundedRect(QRectF(3, 8, 14, 4), 1, 1)
     elif kind == "eraser":
         p.drawPolygon(QPolygonF([QPointF(9, 4), QPointF(17, 12), QPointF(12, 17), QPointF(4, 9)]))
         p.drawLine(QPointF(6.5, 6.5), QPointF(14.5, 14.5))
@@ -130,6 +148,7 @@ class Toolbar(QFrame):
     filled = False
     visible_tools: tuple[str, ...] = annotations.TOOLS
     visible_actions: tuple[str, ...] = ACTIONS
+    start_expanded = False  # Einstellung: Werkzeuge gleich zeigen statt erst nach „Bearbeiten“
 
     def __init__(self, parent: QWidget):
         super().__init__(parent, objectName="toolbar")
@@ -162,13 +181,16 @@ class Toolbar(QFrame):
         for name in _ordered(ACTIONS, Toolbar.visible_actions):
             if name == "ocr":
                 button = self._button(row, ACTION_TIPS[name], icon=tool_icon("ocr"), name=name, checkable=True)
+            elif name == "redact":
+                button = self._button(row, ACTION_TIPS[name], icon=tool_icon("redact"), name=name,
+                                      slot=lambda _=False: self.action.emit("redact"))
             else:
                 button = self._button(row, ACTION_TIPS[name], glyph=ACTION_GLYPHS[name], name=name,
                                       slot=lambda _=False, n=name: self.action.emit(n))
             button.setVisible(name in Toolbar.visible_actions)
         self.ocr_button = self.findChild(QToolButton, "ocr")
         self.ocr_button.toggled.connect(self.ocr_toggled.emit)
-        self._show_tools(False)
+        self._show_tools(Toolbar.start_expanded)
 
         self.options = QWidget(self)
         options = QHBoxLayout(self.options)
@@ -257,7 +279,7 @@ class Toolbar(QFrame):
                     other.blockSignals(True)
                     other.setChecked(False)
                     other.blockSignals(False)
-        self.options.setVisible(bool(self.tool) and self.tool != "eraser")
+        self.options.setVisible(bool(self.tool) and self.tool not in annotations.NO_OPTIONS)
         self.fill_button.setVisible(self.tool in annotations.FILLABLE)
         self.fill_separator.setVisible(self.tool in annotations.FILLABLE)
         self.adjustSize()

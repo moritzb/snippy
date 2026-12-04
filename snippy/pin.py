@@ -1,4 +1,4 @@
-"""Angeheftetes Bild: rahmenlos, immer im Vordergrund, Mausrad zoomt, optional mit Schatten.
+"""Angeheftetes Bild: rahmenlos, immer im Vordergrund, Mausrad zoomt, Strg+Mausrad ändert die Deckkraft.
 
 Per Rechtsklick → Bearbeiten erscheint dieselbe Toolbar wie bei der Aufnahme: weiter zeichnen oder Text
 markieren und kopieren, beliebig oft, ohne dass das Bild verschwindet.
@@ -15,6 +15,9 @@ from .toolbar import Toolbar
 
 MIN_ZOOM, MAX_ZOOM = 0.1, 8.0
 SHADOW = 10  # Breite des Schattens in Pixeln
+MIN_OPACITY = 0.2  # ganz durchsichtig wäre das Bild nicht mehr zu finden
+OPACITY_STEP = 0.1
+OPACITY_CHOICES = (100, 80, 60, 40)  # Prozent im Rechtsklick-Menü
 
 
 class PinWindow(Editing, QWidget):
@@ -26,6 +29,7 @@ class PinWindow(Editing, QWidget):
         self.image, self.dpr = pixmap.toImage(), pixmap.devicePixelRatio()
         self.base_size = pixmap.deviceIndependentSize()
         self.zoom = 1.0
+        self.opacity = 1.0  # eigener Wert, windowOpacity() liefert gerundete Zwischenstufen
         self.margin = SHADOW if shadow else 0
         self.drag: str | None = None  # Zeichen-Aktion beim Bearbeiten
         self.drag_start = QPoint()
@@ -40,7 +44,7 @@ class PinWindow(Editing, QWidget):
                                | Qt.WindowDoesNotAcceptFocus)
         toolbar.hide_action("pin")
         toolbar.expand()  # „Bearbeiten“ ist hier schon gewählt
-        toolbar.findChild(QToolButton, "close").setToolTip("Bearbeiten beenden (Esc)")
+        toolbar.findChild(QToolButton, "close").setToolTip(t("Bearbeiten beenden (Esc)"))
         self._init_editing(toolbar, shapes)
         self._layout(top_left)
 
@@ -77,6 +81,10 @@ class PinWindow(Editing, QWidget):
         self.zoom = zoom
         self.commit_text()  # das Textfeld würde sonst nicht mitwandern
         self._layout((anchor_global - rel * zoom).toPoint())
+
+    def set_opacity(self, opacity: float):
+        self.opacity = round(min(max(opacity, MIN_OPACITY), 1.0), 2)
+        self.setWindowOpacity(self.opacity)
 
     # ---------- Bearbeiten ----------
     def set_editing(self, on: bool):
@@ -125,7 +133,9 @@ class PinWindow(Editing, QWidget):
 
     def wheelEvent(self, event):
         steps = event.angleDelta().y() / 120
-        if self.editing and self._edit_wheel(round(steps) or (steps > 0) - (steps < 0)):
+        if event.modifiers() & Qt.ControlModifier:
+            self.set_opacity(self.opacity + OPACITY_STEP * steps)
+        elif self.editing and self._edit_wheel(round(steps) or (steps > 0) - (steps < 0)):
             self._update_cursor(event.position())  # Punkt zeigt gleich die neue Größe
         else:
             self.set_zoom(self.zoom * 1.1**steps, event.globalPosition())
@@ -209,6 +219,11 @@ class PinWindow(Editing, QWidget):
         shadow.setChecked(self.margin > 0)
         shadow.toggled.connect(self.set_shadow)
         menu.addAction(t("Originalgröße"), lambda: self.set_zoom(1.0, QPointF(self.image_pos())))
+        opacity = menu.addMenu(t("Deckkraft (Strg+Mausrad)"))
+        for percent in OPACITY_CHOICES:
+            choice = opacity.addAction(f"{percent} %", lambda p=percent: self.set_opacity(p / 100))
+            choice.setCheckable(True)
+            choice.setChecked(round(self.opacity * 100) == percent)
         menu.addSeparator()
         menu.addAction(t("Schließen"), self.close)
         menu.exec(event.globalPos())

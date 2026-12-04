@@ -4,7 +4,7 @@ from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QCursor, QGuiApplication, QKeySequence, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
-from . import geometry, magnifier, style, windows
+from . import geometry, magnifier, redact, style, windows
 from .editing import Editing
 from .toolbar import Toolbar
 
@@ -272,9 +272,14 @@ class Overlay(Editing, QWidget):
             hover = self.hover_rect()
             self.sel = hover if hover is not None and not hover.isEmpty() else None
         if drag == "new" and self.session.quick and self.sel is not None:
+            if redact.Options.auto:  # auch bei Schnellkopie: das Kopierte soll schon abgedeckt sein
+                self.redact_sensitive()
             self.finish("copy")
             return
         self._place_toolbar()
+        # auch nach Vergrößern/Verschieben, sonst bliebe der neu dazugekommene Teil offen; doppelt wird nichts angelegt
+        if drag in ("new", "move", *_RESIZE) and self.sel is not None and redact.Options.auto:
+            self.redact_sensitive()
         self.update()
 
     def wheelEvent(self, event):

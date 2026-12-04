@@ -59,11 +59,13 @@ EN = {
     "Text": "Text",
     "Verpixeln": "Pixelate",
     "Weichzeichnen": "Blur",
+    "Spotlight: alles außerhalb abdunkeln": "Spotlight: dim everything outside",
     "Nummerierte Punkte": "Numbered markers",
     "Radiergummi (Zeichnung anklicken)": "Eraser (click a drawing)",
     "Rückgängig (Strg+Z)": "Undo (Ctrl+Z)",
     "Wiederholen (Strg+Y)": "Redo (Ctrl+Y)",
     "Text erkennen: Wörter markieren und kopieren": "Recognize text: select and copy words",
+    "Sensibles abdecken (E-Mails, Passwörter …, einstellbar)": "Cover sensitive data (emails, passwords …, adjustable)",
     "Anheften (F3)": "Pin (F3)",
     "Speichern (Strg+S)": "Save (Ctrl+S)",
     "Abbrechen (Esc)": "Cancel (Esc)",
@@ -76,6 +78,8 @@ EN = {
     "Speichern": "Save",
     "Schatten": "Shadow",
     "Originalgröße": "Original size",
+    "Deckkraft (Strg+Mausrad)": "Opacity (Ctrl+mouse wheel)",
+    "Bearbeiten beenden (Esc)": "Stop editing (Esc)",
     "Schließen": "Close",
     # Einstellungsfenster
     "Snippy – Einstellungen": "Snippy – Settings",
@@ -92,7 +96,6 @@ EN = {
     "Dateiformat": "File format",
     "Abbrechen": "Cancel",
     "Übernehmen": "Apply",
-    "Bitte einen Hotkey für die Aufnahme festlegen.": "Please set a capture hotkey.",
     "Bitte einen Speicherordner angeben.": "Please enter a save folder.",
     "Klicken und die neue Tastenkombination drücken": "Click, then press the new key combination",
     "Tastenkombination drücken …  (Esc: abbrechen)": "Press a key combination …  (Esc: cancel)",
@@ -111,13 +114,39 @@ EN = {
     "{tip}, immer dabei": "{tip}, always included",
     "Elemente in die Werkzeugleiste ziehen, um sie hinzuzufügen, oder heraus, um sie zu entfernen. "
     "Innerhalb der Leiste ändert Ziehen die Reihenfolge. Ein Klick fügt ein Element hinzu bzw. entfernt es. "
-    "Nach dem Markieren zeigt die Leiste nur die Aktionen; „Bearbeiten“ (Stift-Symbol) blendet Werkzeuge und "
-    "Rückgängig/Wiederholen ein. Tastenkürzel wie Enter, Strg+S, Strg+Z, F3 und Esc funktionieren auch ohne "
-    "Schaltfläche.":
+    "Tastenkürzel wie Enter, Strg+S, Strg+Z, F3 und Esc funktionieren auch ohne Schaltfläche.":
         "Drag items into the toolbar to add them, or out of it to remove them. Dragging within the toolbar changes "
-        "the order. A click adds or removes an item. After selecting, the toolbar shows only the actions; "
-        "“Edit” (pen icon) reveals the drawing tools and undo/redo. Shortcuts such as Enter, Ctrl+S, Ctrl+Z, F3 "
-        "and Esc work even without a button.",
+        "the order. A click adds or removes an item. Shortcuts such as Enter, Ctrl+S, Ctrl+Z, F3 and Esc work "
+        "even without a button.",
+    "Werkzeuge gleich nach dem Markieren zeigen (ohne „Bearbeiten“)":
+        "Show the drawing tools right after selecting (without “Edit”)",
+    # Sensibles abdecken
+    "Sensibles": "Sensitive data",
+    "„Sensibles abdecken“ sucht per Texterkennung nach:": "“Cover sensitive data” uses text recognition to find:",
+    "E-Mail-Adressen": "Email addresses",
+    "Telefonnummern": "Phone numbers",
+    "IBANs": "IBANs",
+    "Kreditkartennummern": "Credit card numbers",
+    "Passwörter und Schlüssel (z. B. generierte Passwörter, API-Schlüssel)":
+        "Passwords and keys (e.g. generated passwords, API keys)",
+    "Abdecken mit": "Cover with",
+    "Schwarzer Balken": "Black bar",
+    "Nach dem Markieren automatisch abdecken": "Cover automatically after selecting",
+    "Abdeckungen sind normale Zeichnungen: verschieben, löschen und rückgängig machen wie gewohnt. "
+    "Die Erkennung kann etwas übersehen, deshalb vor dem Teilen kurz prüfen.":
+        "Covers are normal drawings: move, delete and undo them as usual. Recognition can miss something, "
+        "so take a quick look before sharing.",
+    "Abgedeckt: {count}": "Covered: {count}",
+    "Schon alles abgedeckt": "Everything is already covered",
+    "Nichts Sensibles gefunden": "No sensitive data found",
+    "Nichts zum Abdecken ausgewählt (Einstellungen → Sensibles)":
+        "Nothing selected to cover (Settings → Sensitive data)",
+    # Über Snippy
+    "Über Snippy": "About Snippy",
+    "Schlankes Screenshot-Tool für Windows: markieren, beschriften, anheften, Text erkennen.":
+        "Lightweight screenshot tool for Windows: select, annotate, pin, recognize text.",
+    "MIT-Lizenz": "MIT License",
+    "Mit Qt für Python (PySide6 {version}, LGPLv3)": "Built with Qt for Python (PySide6 {version}, LGPLv3)",
     # Hotkeys: Tastennamen
     "Strg": "Ctrl",
     "Druck": "Print",

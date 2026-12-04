@@ -5,9 +5,10 @@ import sys
 
 from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
 
-from . import autostart, i18n, output, settings, style
+from . import autostart, i18n, output, redact, settings, style
+from .about import about_box
 from .capture import CaptureSession
 from .hotkey import GlobalHotkey
 from .hotkey import display as hotkey_display
@@ -42,12 +43,23 @@ def register_hotkeys(app, values: dict) -> str | None:
     return next((key for hotkey, key in pairs if not hotkey.register(key)), None)
 
 
+def apply_toolbar_settings(values: dict):
+    """Einstellungen, die für jede neue Aufnahme und jedes angeheftete Bild gelten."""
+    Toolbar.visible_tools = tuple(values["tools"])
+    Toolbar.visible_actions = tuple(values["actions"])
+    Toolbar.start_expanded = values["toolbar_expanded"]
+    redact.Options.categories = tuple(values["redact"])
+    redact.Options.style = values["redact_style"]
+    redact.Options.auto = values["redact_auto"]
+
+
 class SnippyApp:
     def __init__(self, qt_app: QApplication):
         self.qt_app = qt_app
         self.session: CaptureSession | None = None
         self.pins: set[PinWindow] = set()
         self.settings_window: SettingsWindow | None = None
+        self.about_window: QMessageBox | None = None
 
         self.tray = QSystemTrayIcon(tray_icon(), qt_app)
         self.tray.setToolTip("Snippy")
@@ -65,8 +77,7 @@ class SnippyApp:
         Toolbar.color = QColor(self.settings["color"])
         Toolbar.size_level = self.settings["size"]
         Toolbar.filled = self.settings["filled"]
-        Toolbar.visible_tools = tuple(self.settings["tools"])
-        Toolbar.visible_actions = tuple(self.settings["actions"])
+        apply_toolbar_settings(self.settings)
         qt_app.aboutToQuit.connect(self.remember_toolbar)
 
         self.hotkey = GlobalHotkey(self.capture, hotkey_id=1)
@@ -87,6 +98,7 @@ class SnippyApp:
         self.menu.addAction(t("Aufnehmen"), self.capture)
         self.menu.addAction(t("Schnellkopie"), lambda: self.capture(quick=True))
         self.menu.addAction(t("Einstellungen"), self.open_settings)
+        self.menu.addAction(t("Über Snippy"), self.open_about)
         self.menu.addSeparator()
         self.menu.addAction(t("Beenden"), self.qt_app.quit)
         self.tray.setContextMenu(self.menu)
@@ -131,6 +143,14 @@ class SnippyApp:
         self.settings_window.raise_()
         self.settings_window.activateWindow()
 
+    def open_about(self):
+        if self.about_window is None:
+            self.about_window = about_box(tray_icon())
+            self.about_window.destroyed.connect(lambda _=None: setattr(self, "about_window", None))
+        self.about_window.show()
+        self.about_window.raise_()
+        self.about_window.activateWindow()
+
     def _reopen_settings(self):
         """Nach einem Sprachwechsel per Übernehmen: das offene Fenster in der neuen Sprache neu aufbauen."""
         old = self.settings_window
@@ -156,8 +176,7 @@ class SnippyApp:
         if language_changed:
             i18n.set_language(new["language"])
             self._build_menu()
-        Toolbar.visible_tools = tuple(new["tools"])
-        Toolbar.visible_actions = tuple(new["actions"])
+        apply_toolbar_settings(new)
         try:
             settings.save(new)
             self.settings_broken = False

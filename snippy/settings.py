@@ -7,12 +7,13 @@ from pathlib import Path
 from PySide6.QtCore import QStandardPaths
 from PySide6.QtGui import QColor
 
-from . import annotations
+from . import annotations, redact
 from .i18n import LANGUAGES, t
 from .toolbar import ACTIONS, HISTORY_TIPS
 
 SETTINGS_FILE = Path(os.environ.get("APPDATA", Path.home())) / "Snippy" / "settings.json"
 FORMATS = ("png", "jpg")
+ADDED_AFTER_0_1 = ("spotlight", "redact")  # Dateien ohne "known" stammen aus 0.1 und kennen diese noch nicht
 
 
 def defaults() -> dict:
@@ -26,6 +27,12 @@ def defaults() -> dict:
         "language": "auto",  # "auto" = Windows-Sprache
         "tools": list(annotations.TOOLS),  # in der Leiste sichtbare Werkzeuge
         "actions": list(ACTIONS),  # in der Leiste sichtbare Knöpfe rechts davon
+        # Elemente, die es beim Speichern gab: was danach dazukommt, landet nach einem Update in der Leiste
+        "known": [*annotations.TOOLS, *ACTIONS],
+        "toolbar_expanded": False,  # True: Werkzeuge gleich nach dem Markieren zeigen, ohne „Bearbeiten“
+        "redact": list(redact.CATEGORIES),  # was „Sensibles abdecken“ sucht
+        "redact_style": "black",
+        "redact_auto": False,  # nach dem Markieren gleich abdecken
         # zuletzt gewählt in der Leiste
         "color": "#FF3B30",
         "size": annotations.DEFAULT_SIZE,
@@ -36,6 +43,7 @@ def defaults() -> dict:
 def load() -> dict:
     """Liest die Einstellungen. Wirft ValueError bei kaputter Datei."""
     settings = defaults()
+    settings["known"] = [name for name in settings["known"] if name not in ADDED_AFTER_0_1]
     try:
         settings.update(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")))
     except FileNotFoundError:
@@ -50,16 +58,29 @@ def load() -> dict:
     valid = {
         "format": settings["format"] in FORMATS,
         "language": settings["language"] in LANGUAGES,
-        # Listen in Leisten-Reihenfolge: nur bekannte Namen, jeder höchstens einmal
-        "tools": set(settings["tools"]) <= set(annotations.TOOLS) and len(set(settings["tools"])) == len(settings["tools"]),
-        "actions": set(settings["actions"]) <= set(ACTIONS) and len(set(settings["actions"])) == len(settings["actions"]),
+        "tools": _known_once(settings["tools"], annotations.TOOLS),
+        "actions": _known_once(settings["actions"], ACTIONS),
+        "redact": _known_once(settings["redact"], redact.CATEGORIES),
+        "redact_style": settings["redact_style"] in redact.STYLES,
         "size": annotations.MIN_SIZE <= settings["size"] <= annotations.MAX_SIZE,
         "color": QColor.isValidColorName(settings["color"]),
     }
     for key, ok in valid.items():
         if not ok:
             raise ValueError(t("{file}: ungültiger Wert für '{key}'").format(file=SETTINGS_FILE, key=key))
+    for key, names in (("tools", annotations.TOOLS), ("actions", ACTIONS)):
+        chosen = settings[key]
+        for name in names:
+            if name not in settings["known"] and name not in chosen:  # hinter den Vorgänger aus der Standardfolge
+                before = [n for n in names[: names.index(name)] if n in chosen]
+                chosen.insert(chosen.index(before[-1]) + 1 if before else 0, name)
+    settings["known"] = defaults()["known"]
     return settings
+
+
+def _known_once(names: list, allowed) -> bool:
+    """Listen wie die Leisten-Reihenfolge: nur bekannte Namen, jeder höchstens einmal."""
+    return set(names) <= set(allowed) and len(set(names)) == len(names)
 
 
 def save(settings: dict):

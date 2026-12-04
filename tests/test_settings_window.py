@@ -6,7 +6,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QToolButton, QWidget
 
 from snippy import autostart, hotkey, output, settings
 from snippy.app import SnippyApp
@@ -90,7 +90,19 @@ def test_window_records_hotkey_and_applies(qapp, free_keys):
     new, start = applied[0]
     assert (new["hotkey"], new["quick_hotkey"]) == ("Strg+Shift+Q", "F11")
     assert "blur" not in new["tools"] and start
-    assert new["actions"] == ["ocr", "pin", "save", "close"]
+    assert new["actions"] == ["ocr", "redact", "pin", "save", "close"]
+    window.close()
+
+
+def test_capture_hotkey_can_be_switched_off(qapp, free_keys):
+    """Wer nur die Schnellkopie nutzt, schaltet den Aufnahme-Hotkey aus; aufnehmen geht weiter per Tray-Icon."""
+    applied = []
+    window = SettingsWindow(settings.defaults(), False, lambda new, start: applied.append(new))
+    window.hotkey.findChild(QToolButton).click()  # ×
+    window.quick_hotkey._recorded(hotkey.MOD_CONTROL | hotkey.MOD_SHIFT, ord("Q"))
+    window._apply()
+    assert window.error.isHidden()
+    assert (applied[0]["hotkey"], applied[0]["quick_hotkey"]) == ("", "Strg+Shift+Q")
     window.close()
 
 
@@ -172,9 +184,9 @@ def test_window_blocks_conflicts(qapp, free_keys):
     assert window.quick_hotkey.text == "Strg+K"
     window.quick_hotkey.set_text("")  # ×-Knopf: Schnellkopie aus
     assert window.quick_hotkey.button.text() == "Aus"
-    window.hotkey.set_text("")
+    window.hotkey.set_text("")  # beide aus ist erlaubt: aufnehmen geht per Tray-Icon
     window._apply()
-    assert not applied and "Aufnahme festlegen" in window.error.text()
+    assert (applied[0]["hotkey"], applied[0]["quick_hotkey"]) == ("", "")
     window.close()
 
 
@@ -303,7 +315,7 @@ def test_toolbar_without_tools_has_nothing_to_expand(qapp, monkeypatch):
 def test_old_settings_with_undo_redo_still_load(settings_file):
     settings_file.parent.mkdir()
     settings_file.write_text('{"actions": ["undo", "pin", "redo", "copy"]}', encoding="utf-8")
-    assert settings.load()["actions"] == ["pin", "copy"]
+    assert settings.load()["actions"] == ["redact", "pin", "copy"]  # „redact“ kam nach 0.1 dazu
 
 
 def test_remember_toolbar_choice(settings_file, monkeypatch):
