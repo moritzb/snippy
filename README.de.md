@@ -1,0 +1,178 @@
+<div align="center">
+
+<img src="docs/images/logo.png" width="104" alt="Snippy-Logo">
+
+# Snippy
+
+[English](README.md) · **Deutsch**
+
+**Markieren. Zeichnen. Anheften.**<br>
+Das schlanke Screenshot-Tool für Windows. Alles läuft lokal, nichts wird hochgeladen.
+
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1A9FFF?style=flat-square)
+![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-34C759?style=flat-square)
+![Offline](https://img.shields.io/badge/100%25-offline-AF52DE?style=flat-square)
+
+<a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-f%C3%BCr%20Windows-1A9FFF?style=for-the-badge" alt="Download für Windows"></a>
+
+<br>
+
+<img src="docs/images/edit.png" width="860" alt="Bereich markieren und direkt darauf zeichnen">
+
+</div>
+
+## So einfach geht's
+
+<kbd>F10</kbd> drücken → Bereich aufziehen oder Fenster anklicken → <kbd>Enter</kbd> kopiert, <kbd>Strg</kbd>+<kbd>S</kbd>
+speichert, <kbd>F3</kbd> heftet das Bild an.
+
+## Funktionen
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 🎯 Präzise Aufnahme
+Über alle Monitore, auch bei unterschiedlicher Skalierung. Fenster und Elemente darin werden automatisch erkannt,
+das Mausrad wechselt zu kleineren Elementen.
+
+</td>
+<td width="33%" valign="top">
+
+### ✏️ Direkt zeichnen
+Rechteck, Ellipse, Linie, Pfeil, Stift, Marker, Text, Verpixeln, Weichzeichnen, nummerierte Punkte, Radiergummi.
+Größe per Mausrad.
+
+</td>
+<td width="33%" valign="top">
+
+### 📌 Anheften
+Der Ausschnitt schwebt über allen Fenstern, mit Zoom und Schatten. Per Rechtsklick lässt er sich weiter bemalen.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🔤 Texterkennung
+Text im Bild markieren und als Text kopieren. Mit der eingebauten Windows-Texterkennung, offline.
+
+</td>
+<td valign="top">
+
+### 🎨 Lupe und Farbwähler
+Pixelgenaue Lupe mit Koordinaten. <kbd>Shift</kbd> wechselt HEX ↔ RGB, <kbd>C</kbd> kopiert den Farbwert.
+
+</td>
+<td valign="top">
+
+### ⚡ Schnellkopie
+Eigener Hotkey: markieren, und der Ausschnitt ist sofort in der Zwischenablage, ganz ohne Leiste.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🧰 Aufgeräumte Leiste
+Nach dem Markieren nur die Aktionen. Ein Klick auf den Stift blendet die Werkzeuge ein.
+
+</td>
+<td valign="top">
+
+### 🧩 Nach Wunsch
+Werkzeugleiste per Drag & Drop zusammenstellen, Hotkeys frei wählen. Oberfläche auf Deutsch oder Englisch.
+
+</td>
+<td valign="top">
+
+### 🔒 Privat
+Keine Konten, keine Cloud, keine Telemetrie. Speichern als PNG oder JPG, Autostart mit Windows.
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/images/color-picker.png" alt="Lupe mit Farbwert"><br><sub><b>Farbwähler</b></sub></td>
+<td align="center" width="33%"><img src="docs/images/text-recognition.png" alt="Erkannter Text zum Markieren"><br><sub><b>Texterkennung</b></sub></td>
+<td align="center" width="33%"><img src="docs/images/pin.png" alt="Schwebendes Bild mit Schatten"><br><sub><b>Angeheftetes Bild</b></sub></td>
+</tr>
+</table>
+
+## Installation
+
+1. **`Snippy-Setup-<Version>.exe`** von der [Releases-Seite](../../releases/latest) herunterladen und starten.
+   Snippy installiert sich ohne Adminrechte für den aktuellen Benutzer und erscheint im Startmenü.
+2. Snippy läuft im Infobereich der Taskleiste. Aufnahme mit <kbd>F10</kbd> oder per Linksklick aufs Tray-Icon.
+
+> [!NOTE]
+> Die Setup-Datei ist nicht signiert, deshalb warnt Windows SmartScreen beim ersten Start:
+> „Weitere Informationen“ → „Trotzdem ausführen“. Deinstallieren geht über *Einstellungen → Apps*.
+
+**Voraussetzung:** Windows 10 oder 11 (64 Bit). Für die Texterkennung braucht Windows ein Sprachpaket mit
+Texterkennung; bei deutschem oder englischem Windows ist das normalerweise schon installiert.
+
+## Bedienung
+
+<details>
+<summary><b>In der Aufnahme</b></summary>
+
+| Eingabe | Wirkung |
+|---|---|
+| Maus bewegen | Lupe mit Koordinaten und Farbwert folgt, Fenster unter der Maus wird umrahmt |
+| Mausrad (vor der Auswahl) | nach unten: kleineres Element im Fenster, nach oben: wieder größer |
+| Klick (vor der Auswahl) | umrahmtes Fenster/Element als Auswahl übernehmen |
+| <kbd>Shift</kbd> (vor der Auswahl) | Farbformat HEX ↔ RGB |
+| <kbd>C</kbd> (vor der Auswahl) | Farbwert kopieren und beenden |
+| Ziehen | Bereich auswählen, danach Anfasser zum Ändern und Verschieben |
+| <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> / mit <kbd>Shift</kbd> | Auswahl 1 px verschieben / Größe ändern |
+| <kbd>Enter</kbd>, <kbd>Strg</kbd>+<kbd>C</kbd>, Doppelklick | kopieren |
+| <kbd>Strg</kbd>+<kbd>S</kbd> | speichern |
+| <kbd>F3</kbd> | anheften |
+| „Bearbeiten“ (Stift-Symbol) | blendet Werkzeuge und Rückgängig/Wiederholen ein |
+| Werkzeug in der Leiste | in der Auswahl zeichnen; erneut klicken wählt es ab |
+| Mausrad mit Werkzeug | Strichstärke bzw. Größe vor dem Zeichnen (und die der gerade gezeichneten Form) |
+| Zeichnung anklicken (ohne Werkzeug) | verschieben; Mausrad ändert ihre Größe, <kbd>Entf</kbd> löscht sie |
+| „Gefüllt“ (Rechteck/Ellipse) | ausgefüllt statt nur Rahmen |
+| „Text erkennen“ | erkannte Wörter werden hinterlegt; Ziehen oder Doppelklick markiert, <kbd>Strg</kbd>+<kbd>A</kbd> alles, <kbd>Enter</kbd> kopiert |
+| <kbd>Strg</kbd>+<kbd>Z</kbd> / <kbd>Strg</kbd>+<kbd>Y</kbd> | rückgängig / wiederholen |
+| Text-Werkzeug | <kbd>Enter</kbd> übernimmt, <kbd>Shift</kbd>+<kbd>Enter</kbd> macht eine neue Zeile |
+| Rechtsklick | Werkzeug abwählen, dann Auswahl verwerfen, ohne Auswahl abbrechen |
+| <kbd>Esc</kbd> | abbrechen |
+
+</details>
+
+<details>
+<summary><b>Angeheftetes Bild</b></summary>
+
+| Eingabe | Wirkung |
+|---|---|
+| Mausrad | zoomen |
+| Ziehen | verschieben |
+| Rechtsklick | Bearbeiten, Kopieren, Speichern, Schatten an/aus, Originalgröße, Schließen |
+| Doppelklick / <kbd>Esc</kbd> | schließen |
+| Rechtsklick → Bearbeiten | dieselbe Leiste wie bei der Aufnahme, gleich aufgeklappt; Zeichnungen aus der Aufnahme bleiben bearbeitbar |
+| Beim Bearbeiten | <kbd>Strg</kbd>+<kbd>C</kbd> kopiert Bild bzw. markierten Text (das Bild bleibt offen); <kbd>Esc</kbd> beendet erst Textmodus/Werkzeug, dann das Bearbeiten |
+
+</details>
+
+## Einstellungen
+
+Tray-Icon → Rechtsklick → **Einstellungen**
+
+- **Allgemein:** Hotkeys für Aufnahme und Schnellkopie. Feld anklicken und die Kombination drücken; ist sie schon
+  belegt, steht darunter, wofür. Außerdem die Sprache (automatisch wie Windows, oder Deutsch/Englisch), Schatten bei
+  angehefteten Bildern und „Mit Windows starten“.
+- **Speichern:** Ordner (Standard `Bilder\Snippy`) und Format (PNG/JPG).
+- **Leiste:** Elemente per Drag & Drop hinzufügen, entfernen und anordnen; ein Platzhalter zeigt, wo sie landen.
+  Rückgängig/Wiederholen sind immer dabei, Tastenkürzel funktionieren auch ohne Schaltfläche.
+
+<p align="center"><img src="docs/images/settings-toolbar.png" width="620" alt="Werkzeugleiste anpassen per Drag & Drop"></p>
+
+Die Einstellungen liegen in `%APPDATA%\Snippy\settings.json` und bleiben bei Updates erhalten.
+
+## Lizenz
+
+[MIT](LICENSE) · Snippy nutzt [PySide6](https://doc.qt.io/qtforpython-6/) (Qt for Python, LGPL-3.0).

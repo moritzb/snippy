@@ -1,0 +1,203 @@
+"""Einstellungsfenster (Tray → Einstellungen)."""
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QTabWidget,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from . import hotkey
+from .i18n import LANGUAGES, t
+from .settings import FORMATS
+from .toolbar_editor import ToolbarEditor
+
+NOTE_COLORS = {"error": "#C42B1C", "warning": "#B36B00"}
+UNSUPPORTED = ("Diese Taste geht nicht als Hotkey. Möglich: A–Z, 0–9, F1–F24, Druck, Leertaste, Pause, Einfg, "
+               "jeweils auch mit Strg, Alt, Shift, Win.")
+
+
+class HotkeyField(QWidget):
+    """Klick aufs Feld, dann die Kombination drücken. Darunter steht, wofür sie schon benutzt wird."""
+
+    def __init__(self, text: str, optional: bool):
+        super().__init__()
+        self.text = text
+        self.check = lambda _text: None  # setzt das Fenster, weil es die anderen Felder kennt
+        self.recorder = hotkey.KeyRecorder(self._recorded)
+        self.button = QPushButton(toolTip=t("Klicken und die neue Tastenkombination drücken"))
+        self.button.clicked.connect(self._toggle)
+        self.note = QLabel(wordWrap=True)
+        self.note.hide()
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.button, 1)
+        if optional:
+            clear = QToolButton(text="×", toolTip=t("Ausschalten"))
+            clear.clicked.connect(lambda: self.set_text(""))
+            row.addWidget(clear)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(row)
+        layout.addWidget(self.note)
+        self._show_text()
+
+    def _toggle(self):
+        if self.recorder.active:
+            self.recorder.cancel()
+            return
+        self.recorder.start()
+        self.button.setText(t("Tastenkombination drücken …  (Esc: abbrechen)"))
+
+    def _recorded(self, modifiers, vk):
+        text = hotkey.hotkey_text(modifiers, vk) if modifiers is not None else None
+        if text is not None:
+            self.set_text(text)
+        else:
+            self._show_text()
+            if modifiers is not None:
+                self._show_note(("error", t(UNSUPPORTED)))
+
+    def set_text(self, text: str):
+        self.text = text
+        self._show_text()
+        self._show_note(self.check(text) if text else None)
+
+    def _show_text(self):
+        self.button.setText(hotkey.display(self.text) or t("Aus"))
+
+    def _show_note(self, note):
+        self.note.setVisible(note is not None)
+        if note is not None:
+            level, message = note
+            self.note.setStyleSheet(f"color: {NOTE_COLORS[level]};")
+            self.note.setText(message)
+
+
+def _form(*rows: tuple[str, QWidget]) -> QWidget:
+    page = QWidget()
+    form = QFormLayout(page)
+    form.setVerticalSpacing(12)
+    for label, widget in rows:
+        if label:
+            form.addRow(label, widget)
+        else:
+            form.addRow(widget)
+    return page
+
+
+class SettingsWindow(QDialog):
+    """on_apply(neue Einstellungen, autostart) gibt eine Fehlermeldung zurück oder None, wenn alles geklappt hat."""
+
+    def __init__(self, settings: dict, autostart: bool, on_apply):
+        super().__init__(None, Qt.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setWindowTitle(t("Snippy – Einstellungen"))
+        self._on_apply = on_apply
+
+        self.hotkey = HotkeyField(settings["hotkey"], optional=False)
+        self.quick_hotkey = HotkeyField(settings["quick_hotkey"], optional=True)
+        # Snippys eigene, gerade registrierte Hotkeys gelten nicht als „belegt“; nach Übernehmen sind es die neuen
+        self.owned = {settings["hotkey"], settings["quick_hotkey"]}
+        self.hotkey.check = lambda text: hotkey.check(text, self.owned, {t("Schnellkopie"): self.quick_hotkey.text})
+        self.quick_hotkey.check = lambda text: hotkey.check(text, self.owned, {t("Aufnahme"): self.hotkey.text})
+        # immer nur ein Feld nimmt auf, sonst landet die nächste Kombination in beiden
+        self.hotkey.button.clicked.connect(self.quick_hotkey.recorder.cancel)
+        self.quick_hotkey.button.clicked.connect(self.hotkey.recorder.cancel)
+        self.pin_shadow = QCheckBox(t("Schatten bei angehefteten Bildern"), checked=settings["pin_shadow"])
+        self.autostart = QCheckBox(t("Mit Windows starten"), checked=autostart)
+        self.language = QComboBox()
+        self.language.addItems([t("Automatisch (Windows-Sprache)"), "Deutsch", "English"])  # wie LANGUAGES
+        self.language.setCurrentIndex(LANGUAGES.index(settings["language"]))
+        general = _form((t("Hotkey für Aufnahme"), self.hotkey),
+                        (t("Hotkey für Schnellkopie\n(markieren = sofort kopiert)"), self.quick_hotkey),
+                        (t("Sprache"), self.language),
+                        ("", self.pin_shadow), ("", self.autostart))
+
+        self.save_dir = QLineEdit(settings["save_dir"])
+        browse = QToolButton(text="…", toolTip=t("Ordner wählen"))
+        browse.clicked.connect(self._browse)
+        folder = QWidget()
+        folder_row = QHBoxLayout(folder)
+        folder_row.setContentsMargins(0, 0, 0, 0)
+        folder_row.addWidget(self.save_dir)
+        folder_row.addWidget(browse)
+        self.format = QComboBox()
+        self.format.addItems([f.upper() for f in FORMATS])
+        self.format.setCurrentIndex(FORMATS.index(settings["format"]))
+        saving = _form((t("Speicherordner"), folder), (t("Dateiformat"), self.format))
+
+        self.toolbar_editor = ToolbarEditor(settings["tools"], settings["actions"])
+        self.tabs = tabs = QTabWidget()
+        tabs.addTab(general, t("Allgemein"))
+        tabs.addTab(saving, t("Speichern"))
+        tabs.addTab(self.toolbar_editor, t("Leiste"))
+
+        self.error = QLabel(styleSheet="color: #C42B1C;", wordWrap=True)
+        self.error.hide()
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel | QDialogButtonBox.Apply)
+        buttons.button(QDialogButtonBox.Cancel).setText(t("Abbrechen"))
+        buttons.button(QDialogButtonBox.Apply).setText(t("Übernehmen"))
+        buttons.accepted.connect(self._apply)
+        buttons.rejected.connect(self.reject)
+        buttons.button(QDialogButtonBox.Apply).clicked.connect(lambda: self._apply(close=False))
+        layout = QVBoxLayout(self)
+        layout.addWidget(tabs)
+        layout.addWidget(self.error)
+        layout.addWidget(buttons)
+
+    def _browse(self):
+        folder = QFileDialog.getExistingDirectory(self, t("Speicherordner"), self.save_dir.text())
+        if folder:
+            self.save_dir.setText(folder.replace("/", "\\"))
+
+    def values(self) -> dict:
+        """Nur die Felder dieses Fensters; die zuletzt gewählte Farbe usw. ergänzt die App."""
+        return {
+            "hotkey": self.hotkey.text,
+            "quick_hotkey": self.quick_hotkey.text,
+            "save_dir": self.save_dir.text().strip(),
+            "format": FORMATS[self.format.currentIndex()],
+            "pin_shadow": self.pin_shadow.isChecked(),
+            "language": LANGUAGES[self.language.currentIndex()],
+            "tools": self.toolbar_editor.values()[0],
+            "actions": self.toolbar_editor.values()[1],
+        }
+
+    def _apply(self, close: bool = True):
+        """OK: übernehmen und schließen. Übernehmen: nur übernehmen, das Fenster bleibt offen."""
+        new = self.values()
+        problem = None
+        for field in (self.hotkey, self.quick_hotkey):
+            note = field.check(field.text) if field.text else None
+            if note is not None and note[0] == "error":
+                problem = note[1]
+        if not new["hotkey"]:
+            problem = t("Bitte einen Hotkey für die Aufnahme festlegen.")
+        if not new["save_dir"]:
+            problem = t("Bitte einen Speicherordner angeben.")
+        problem = problem or self._on_apply(new, self.autostart.isChecked())
+        if problem:
+            self.error.setText(problem)
+            self.error.show()
+            return
+        self.error.hide()
+        self.owned = {new["hotkey"], new["quick_hotkey"]}
+        if close:
+            self.accept()
+
+    def done(self, result):
+        for field in (self.hotkey, self.quick_hotkey):
+            field.recorder.cancel()  # Tastatur nie gesperrt zurücklassen
+        super().done(result)

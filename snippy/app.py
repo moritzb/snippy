@@ -1,0 +1,196 @@
+"""Einstiegspunkt: Tray-Icon, Hotkey und Verwaltung der angehefteten Bilder."""
+
+import contextlib
+import sys
+
+from PySide6.QtCore import QRectF, Qt, QTimer
+from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+
+from . import autostart, i18n, output, settings, style
+from .capture import CaptureSession
+from .hotkey import GlobalHotkey
+from .hotkey import display as hotkey_display
+from .i18n import t
+from .pin import PinWindow
+from .settings_window import SettingsWindow
+from .toolbar import Toolbar
+
+
+def tray_icon(size: int = 64) -> QIcon:
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.transparent)
+    p = QPainter(pixmap)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.scale(size / 64, size / 64)  # gezeichnet in 64er-Koordinaten
+    p.setPen(Qt.NoPen)
+    p.setBrush(style.ACCENT)
+    p.drawRoundedRect(QRectF(2, 2, 60, 60), 14, 14)
+    p.setPen(QPen(Qt.white, 6, Qt.SolidLine, Qt.RoundCap))
+    for x, y, dx, dy in ((16, 16, 1, 1), (48, 16, -1, 1), (16, 48, 1, -1), (48, 48, -1, -1)):
+        p.drawLine(x, y, x + 12 * dx, y)  # Auswahl-Ecken
+        p.drawLine(x, y, x, y + 12 * dy)
+    p.end()
+    return QIcon(pixmap)
+
+
+def register_hotkeys(app, values: dict) -> str | None:
+    """Beide Hotkeys neu registrieren und den belegten zurückgeben. Erst beide frei machen, damit Tauschen geht."""
+    pairs = ((app.hotkey, values["hotkey"]), (app.quick_hotkey, values["quick_hotkey"]))
+    for hotkey, _key in pairs:
+        hotkey.unregister()
+    return next((key for hotkey, key in pairs if not hotkey.register(key)), None)
+
+
+class SnippyApp:
+    def __init__(self, qt_app: QApplication):
+        self.qt_app = qt_app
+        self.session: CaptureSession | None = None
+        self.pins: set[PinWindow] = set()
+        self.settings_window: SettingsWindow | None = None
+
+        self.tray = QSystemTrayIcon(tray_icon(), qt_app)
+        self.tray.setToolTip("Snippy")
+        self.tray.activated.connect(self._tray_clicked)
+        self.tray.show()
+
+        self.settings_broken = False  # kaputte Datei nicht automatisch überschreiben, erst nach OK im Fenster
+        try:
+            self.settings = settings.load()
+        except ValueError as e:
+            self.settings, self.settings_broken = settings.defaults(), True
+            self.notify(t("{error}\nEs gelten die Standardeinstellungen.").format(error=e), error=True)
+        i18n.set_language(self.settings["language"])
+        self._build_menu()
+        Toolbar.color = QColor(self.settings["color"])
+        Toolbar.size_level = self.settings["size"]
+        Toolbar.filled = self.settings["filled"]
+        Toolbar.visible_tools = tuple(self.settings["tools"])
+        Toolbar.visible_actions = tuple(self.settings["actions"])
+        qt_app.aboutToQuit.connect(self.remember_toolbar)
+
+        self.hotkey = GlobalHotkey(self.capture, hotkey_id=1)
+        self.quick_hotkey = GlobalHotkey(lambda: self.capture(quick=True), hotkey_id=2)
+        for hotkey, name in ((self.hotkey, "hotkey"), (self.quick_hotkey, "quick_hotkey")):
+            qt_app.aboutToQuit.connect(hotkey.unregister)
+            key = self.settings[name]
+            try:
+                if not hotkey.register(key):
+                    taken = t("Hotkey {key} ist schon von einem anderen Programm belegt.").format(key=hotkey_display(key))
+                    self.notify(taken + "\n" + t("Aufnahme per Tray-Icon, Hotkey in den Einstellungen ändern."), error=True)
+            except ValueError as e:
+                self.notify(str(e), error=True)
+
+    def _build_menu(self):
+        """Tray-Menü in der aktuellen Sprache, neu nach einem Sprachwechsel."""
+        self.menu = QMenu()
+        self.menu.addAction(t("Aufnehmen"), self.capture)
+        self.menu.addAction(t("Schnellkopie"), lambda: self.capture(quick=True))
+        self.menu.addAction(t("Einstellungen"), self.open_settings)
+        self.menu.addSeparator()
+        self.menu.addAction(t("Beenden"), self.qt_app.quit)
+        self.tray.setContextMenu(self.menu)
+
+    def notify(self, text: str, error: bool = False):
+        icon = QSystemTrayIcon.Warning if error else QSystemTrayIcon.Information
+        self.tray.showMessage("Snippy", text, icon, 4000)
+
+    def _tray_clicked(self, reason):
+        if reason == QSystemTrayIcon.Trigger:
+            self.capture()
+
+    def capture(self, quick: bool = False):
+        if self.session is None:
+            self.session = CaptureSession(output.copy_to_clipboard, self.save, self.pin, self._session_done, quick)
+
+    def _session_done(self):
+        self.session = None
+        self.remember_toolbar()
+
+    def remember_toolbar(self):
+        """Farbe, Größe und Füllen aus der Leiste für den nächsten Start merken."""
+        chosen = {"color": Toolbar.color.name().upper(), "size": Toolbar.size_level, "filled": Toolbar.filled}
+        if all(self.settings[key] == value for key, value in chosen.items()):
+            return
+        self.settings.update(chosen)
+        if self.settings_broken:
+            return
+        try:
+            settings.save(self.settings)
+        except OSError as e:
+            self.notify(t("Einstellungen nicht gespeichert: {error}").format(error=e), error=True)
+
+    def open_settings(self):
+        if self.settings_window is None:
+            window = SettingsWindow(self.settings, autostart.is_enabled(), self.apply_settings)
+            # nur vergessen, wenn es noch das aktuelle ist: nach einem Sprachwechsel gibt es schon das neue
+            window.destroyed.connect(lambda _=None, w=window: self.settings_window is w
+                                     and setattr(self, "settings_window", None))
+            self.settings_window = window
+        self.settings_window.show()
+        self.settings_window.raise_()
+        self.settings_window.activateWindow()
+
+    def _reopen_settings(self):
+        """Nach einem Sprachwechsel per Übernehmen: das offene Fenster in der neuen Sprache neu aufbauen."""
+        old = self.settings_window
+        if old is None or not old.isVisible():  # mit OK geschlossen
+            return
+        tab, pos = old.tabs.currentIndex(), old.pos()
+        self.settings_window = None
+        old.close()
+        self.open_settings()
+        self.settings_window.tabs.setCurrentIndex(tab)
+        self.settings_window.move(pos)
+
+    def apply_settings(self, changes: dict, start_with_windows: bool) -> str | None:
+        """Übernimmt neue Einstellungen. Gibt eine Fehlermeldung zurück, wenn etwas nicht geklappt hat."""
+        new = {**self.settings, **changes}
+        taken = register_hotkeys(self, new)  # Schreibweise hat das Fenster schon geprüft
+        if taken:
+            with contextlib.suppress(ValueError):  # alter Hotkey aus der Datei kann ungültig sein
+                register_hotkeys(self, self.settings)
+            return t("Hotkey {key} ist schon von einem anderen Programm belegt.").format(key=hotkey_display(taken))
+        language_changed = new["language"] != self.settings["language"]
+        self.settings = new  # Hotkey ist umgestellt, also gilt ab jetzt alles Neue, auch wenn Speichern scheitert
+        if language_changed:
+            i18n.set_language(new["language"])
+            self._build_menu()
+        Toolbar.visible_tools = tuple(new["tools"])
+        Toolbar.visible_actions = tuple(new["actions"])
+        try:
+            settings.save(new)
+            self.settings_broken = False
+            if start_with_windows != autostart.is_enabled():
+                autostart.set_enabled(start_with_windows)
+        except OSError as e:
+            return t("Konnte nicht gespeichert werden: {error}").format(error=e)  # Fenster bleibt, mit Fehler
+        if language_changed:
+            QTimer.singleShot(0, self._reopen_settings)  # erst wenn das Fenster mit Übernehmen fertig ist
+        return None
+
+    def save(self, pixmap: QPixmap):
+        try:
+            path = output.save(pixmap, self.settings["save_dir"], self.settings["format"])
+        except OSError as e:
+            self.notify(t("Speichern fehlgeschlagen: {error}").format(error=e), error=True)
+        else:
+            self.notify(t("Gespeichert: {name}").format(name=path.name))
+
+    def pin(self, pixmap: QPixmap, top_left, shapes):
+        window = PinWindow(pixmap, top_left, output.copy_to_clipboard, self.save, self.settings["pin_shadow"], shapes)
+        window.destroyed.connect(lambda: self.pins.discard(window))
+        self.pins.add(window)
+        window.show()
+
+
+def main():
+    qt_app = QApplication(sys.argv)
+    qt_app.setApplicationName("Snippy")
+    qt_app.setQuitOnLastWindowClosed(False)
+    _app = SnippyApp(qt_app)  # Referenz halten, sonst räumt Python Tray und Hotkey weg
+    sys.exit(qt_app.exec())
+
+
+if __name__ == "__main__":
+    main()

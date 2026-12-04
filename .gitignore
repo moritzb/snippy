@@ -1,0 +1,20 @@
+# Build-Ergebnisse (Releases kommen auf GitHub unter "Releases", nicht ins Repo)
+dist/
+build/
+*.spec
+*.egg-info/
+
+# Caches
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Bilder aus scripts/draw_test.py zeigen den echten Bildschirm: nie einchecken
+draw_*.png
+
+.venv/
+venv/
+
+# Interne Doku (Anforderungen, Entwickeln) bleibt lokal; nur die README-Bilder sind öffentlich
+docs/*
+!docs/images/
