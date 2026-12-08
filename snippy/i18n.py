@@ -163,6 +163,8 @@ EN = {
         "{text} is already taken by Windows or another program (Windows does not say which).",
     "Achtung: {text} ist normalerweise „{known}“. Snippy fängt die Kombination dann überall ab.":
         "Note: {text} is normally “{known}”. Snippy will then intercept this combination everywhere.",
+    "Achtung: Solange Snippy läuft, lässt sich {text} dann nirgends mehr tippen.":
+        "Note: while Snippy is running, {text} can then no longer be typed anywhere.",
     # Hotkeys: bekannte Belegungen
     "Einfügen": "Paste",
     "Ausschneiden": "Cut",
@@ -198,6 +200,10 @@ EN = {
     "Diese Taste geht nicht als Hotkey. Möglich: A–Z, 0–9, F1–F20, Leertaste, jeweils auch mit Strg, Option, Shift, "
     "Cmd.": "This key cannot be used as a hotkey. Possible: A–Z, 0–9, F1–F20, Space, each also with Ctrl, Option, "
             "Shift, Cmd.",
+    "Es kamen nur {mods} an, keine Taste dazu. Die Kombination ist vermutlich schon von einem anderen Programm belegt "
+    "(macOS verrät nicht, welches). Bitte eine andere wählen.":
+        "Only {mods} arrived, no key with it. The combination is probably already taken by another app (macOS does "
+        "not say which). Please choose another one.",
 }
 
 set_language("auto")  # bis die Einstellungen gelesen sind, z. B. für deren Fehlermeldung

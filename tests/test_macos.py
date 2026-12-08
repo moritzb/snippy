@@ -101,6 +101,40 @@ def test_key_recorder_maps_qt_modifiers(qapp):
     assert results[-1] == (None, None)
 
 
+def test_key_recorder_reports_combination_swallowed_by_another_app(qapp):
+    from snippy.hotkey_mac import KeyRecorder
+
+    results = []
+    recorder = KeyRecorder(lambda mods, vk: results.append((mods, vk)))
+    recorder.start()
+    # anderes Programm hat Cmd+Shift+2: Qt sieht nur Cmd und Shift kommen und gehen
+    shift_cmd = Qt.ControlModifier | Qt.ShiftModifier
+    recorder.eventFilter(None, key_event(Qt.Key_Control, Qt.ControlModifier, kc.kVK_Command))
+    recorder.eventFilter(None, key_event(Qt.Key_Shift, shift_cmd, kc.kVK_Shift))
+    assert results == [] and recorder.active
+    recorder.eventFilter(None, QKeyEvent(QEvent.KeyRelease, Qt.Key_Shift, shift_cmd, 0, kc.kVK_Shift, 0, ""))
+    assert results == [] and recorder.active, "Cmd noch gedrückt"
+    recorder.eventFilter(None, QKeyEvent(QEvent.KeyRelease, Qt.Key_Control, Qt.ControlModifier, 0, kc.kVK_Command, 0, ""))
+    assert results == [(MOD_WIN | MOD_SHIFT, None)] and not recorder.active
+
+    recorder.start()  # Zeit läuft ab, während die Zusatztasten noch gedrückt sind
+    recorder.eventFilter(None, key_event(Qt.Key_Control, Qt.ControlModifier, kc.kVK_Command))
+    recorder._timer.timeout.emit()
+    assert results[-1] == (MOD_WIN, None) and not recorder.active
+    recorder.start()  # ohne irgendeine Taste: wie Abbrechen
+    recorder._timer.timeout.emit()
+    assert results[-1] == (None, None)
+
+
+def test_settings_field_explains_swallowed_combination(qapp):
+    from snippy.settings_window import HotkeyField
+
+    field = HotkeyField("Cmd+Shift+9")
+    field._recorded(MOD_WIN | MOD_SHIFT, None)
+    assert field.text == "Cmd+Shift+9", "alter Wert bleibt"
+    assert field.note.isVisibleTo(field) and "Shift+Cmd" in field.note.text() and "anderen Programm" in field.note.text()
+
+
 def test_autostart_plist(tmp_path, monkeypatch):
     monkeypatch.setattr(autostart_mac, "PLIST", tmp_path / "LaunchAgents" / "snippy.plist")
     assert not autostart_mac.is_enabled()
@@ -110,3 +144,15 @@ def test_autostart_plist(tmp_path, monkeypatch):
     autostart_mac.set_enabled(False)
     autostart_mac.set_enabled(False)  # zweimal aus ist kein Fehler
     assert not autostart_mac.is_enabled()
+
+
+def test_toolbar_uses_system_symbols(qapp):
+    from snippy import macos, toolbar
+
+    for name, symbol in toolbar.SF_SYMBOLS.items():
+        icon = macos.symbol_icon(symbol, "#E8E8E8")
+        assert icon is not None, f"SF Symbol {symbol} für {name} fehlt"
+        image = icon.pixmap(20, 20).toImage()
+        assert any(image.pixelColor(x, y).alpha() > 0 for x in range(image.width()) for y in range(image.height()))
+    assert macos.symbol_icon("gibt.es.nicht", "#E8E8E8") is None
+    assert toolbar.button_icon("copy").cacheKey() == macos.symbol_icon("doc.on.doc", "#e8e8e8").cacheKey()

@@ -30,6 +30,8 @@ UNSUPPORTED_WIN = ("Diese Taste geht nicht als Hotkey. Möglich: A–Z, 0–9, F
 UNSUPPORTED_MAC = ("Diese Taste geht nicht als Hotkey. Möglich: A–Z, 0–9, F1–F20, Leertaste, "
                    "jeweils auch mit Strg, Option, Shift, Cmd.")
 UNSUPPORTED = UNSUPPORTED_MAC if MAC else UNSUPPORTED_WIN
+SWALLOWED = ("Es kamen nur {mods} an, keine Taste dazu. Die Kombination ist vermutlich schon von einem anderen "
+             "Programm belegt (macOS verrät nicht, welches). Bitte eine andere wählen.")
 
 
 class HotkeyField(QWidget):
@@ -64,6 +66,10 @@ class HotkeyField(QWidget):
         self.button.setText(t("Tastenkombination drücken …  (Esc: abbrechen)"))
 
     def _recorded(self, modifiers, vk):
+        if modifiers is not None and vk is None:  # nur am Mac: Zusatztasten ohne Taste
+            self._show_text()
+            self._show_note(("error", t(SWALLOWED).format(mods=hotkey.modifier_text(modifiers))))
+            return
         text = hotkey.hotkey_text(modifiers, vk) if modifiers is not None else None
         if text is not None:
             self.set_text(text)

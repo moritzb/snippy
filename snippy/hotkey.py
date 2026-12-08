@@ -49,7 +49,12 @@ def hotkey_text(modifiers: int, vk: int) -> str | None:
         key = t(_KEY_NAMES[vk])
     else:
         return None
-    return "+".join([t(name) for bit, name in _DISPLAY if modifiers & bit] + [key])
+    return "+".join(filter(None, [modifier_text(modifiers), key]))
+
+
+def modifier_text(modifiers: int) -> str:
+    """Modifier-Bits -> 'Shift+Cmd' in der Reihenfolge und Sprache wie hotkey_text."""
+    return "+".join(t(name) for bit, name in _DISPLAY if modifiers & bit)
 
 
 def display(text: str) -> str:
@@ -101,6 +106,10 @@ def check(text: str, owned: set[str], others: dict[str, str]) -> tuple[str, str]
     if known:
         return "warning", t("Achtung: {text} ist normalerweise „{known}“. Snippy fängt die Kombination dann überall "
                             "ab.").format(text=display(text), known=t(known))
+    modifiers, vk = combo
+    if not modifiers & ~MOD_SHIFT and (0x30 <= vk <= 0x39 or 0x41 <= vk <= 0x5A or vk == 0x20):
+        return "warning", t("Achtung: Solange Snippy läuft, lässt sich {text} dann nirgends mehr tippen.").format(
+            text=display(text))
     return None
 
 

@@ -111,7 +111,8 @@ class SnippyApp:
         self.tray.showMessage("Snippy", text, icon, 4000)
 
     def _tray_clicked(self, reason):
-        if reason == QSystemTrayIcon.Trigger:
+        # Mac: ein Klick öffnet dort immer das Menü; zusätzlich aufnehmen hieße Overlay unter offenem Menü
+        if reason == QSystemTrayIcon.Trigger and sys.platform != "darwin":
             self.capture()
 
     def capture(self, quick: bool = False):

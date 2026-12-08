@@ -23,7 +23,12 @@ _VK_OF = {mac: vk for vk, mac in _KEYS.items()}
 # Qt tauscht am Mac: ControlModifier ist die Cmd-Taste, MetaModifier die Control-Taste
 _QT_MODIFIERS = {Qt.ControlModifier: MOD_WIN, Qt.MetaModifier: MOD_CONTROL, Qt.AltModifier: MOD_ALT,
                  Qt.ShiftModifier: MOD_SHIFT}
+_MODIFIER_OF = {Qt.Key_Control: MOD_WIN, Qt.Key_Meta: MOD_CONTROL, Qt.Key_Alt: MOD_ALT, Qt.Key_Shift: MOD_SHIFT}
 _live: "weakref.WeakSet[GlobalHotkey]" = weakref.WeakSet()
+
+
+def _modifier_bits(qt_modifiers) -> int:
+    return sum(bit for qt_bit, bit in _QT_MODIFIERS.items() if qt_modifiers & qt_bit)
 
 
 def is_free(_text: str) -> bool:
@@ -83,7 +88,8 @@ class KeyRecorder(QObject):
 
     on_result(modifiers, vk) bei Erfolg, on_result(None, None) bei Esc oder nach TIMEOUT_MS. vk = 0 für Tasten,
     die Snippy nicht kennt; das Fenster meldet sie dann als nicht unterstützt. Systemkürzel wie Cmd+Tab oder
-    Cmd+Leertaste kommen bei Qt gar nicht an.
+    Cmd+Leertaste und Hotkeys anderer Programme kommen bei Qt gar nicht an, nur ihre Zusatztasten: Werden die
+    losgelassen (oder läuft die Zeit ab), ohne dass eine Taste kam, meldet on_result(modifiers, None) das.
     """
 
     TIMEOUT_MS = 10000
@@ -94,12 +100,14 @@ class KeyRecorder(QObject):
         self._on_result = on_result
         self.active = False
         self._timer = QTimer(singleShot=True, interval=self.TIMEOUT_MS)
-        self._timer.timeout.connect(self.cancel)
+        self._timer.timeout.connect(self._timed_out)
+        self._held = 0  # Zusatztasten, die seit dem Start gedrückt waren
 
     def start(self):
         if self.active:
             return
         self.active = True
+        self._held = 0
         _pause_hotkeys(True)
         QCoreApplication.instance().installEventFilter(self)
         self._timer.start()
@@ -116,20 +124,36 @@ class KeyRecorder(QObject):
             self.stop()
             self._on_result(None, None)
 
+    def _timed_out(self):
+        if self._held:
+            self._swallowed()
+        else:
+            self.cancel()
+
+    def _swallowed(self):
+        """Nur Zusatztasten kamen an: die Kombination hat vermutlich ein anderes Programm abgefangen."""
+        held = self._held
+        self.stop()
+        self._on_result(held, None)
+
     def eventFilter(self, _obj, event):
         if event.type() == QEvent.ShortcutOverride:
             event.accept()  # angenommen = kein Fensterkürzel auslösen, sondern als Tastendruck zustellen
             return True
-        if event.type() != QEvent.KeyPress or event.isAutoRepeat() or event.key() in self._MODIFIER_KEYS:
+        if event.type() in (QEvent.KeyPress, QEvent.KeyRelease) and event.key() in self._MODIFIER_KEYS:
+            # modifiers() zeigt bei Zusatztasten den Stand vor dem Ereignis: die Taste selbst ergänzen bzw. abziehen
+            own = _MODIFIER_OF.get(event.key(), 0)
+            if event.type() == QEvent.KeyPress:
+                self._held |= _modifier_bits(event.modifiers()) | own
+            elif self._held and not _modifier_bits(event.modifiers()) & ~own:
+                self._swallowed()  # alle losgelassen, ohne dass eine Taste ankam
+            return False
+        if event.type() != QEvent.KeyPress or event.isAutoRepeat():
             return False
         self.stop()
         if event.key() == Qt.Key_Escape and not event.modifiers() & ~Qt.KeypadModifier:
             self._on_result(None, None)
         else:
-            modifiers = 0
-            for qt_bit, bit in _QT_MODIFIERS.items():
-                if event.modifiers() & qt_bit:
-                    modifiers |= bit
             # Mac-Tastencode statt event.key(): mit Option liefert key() sonst Sonderzeichen wie „å“
-            self._on_result(modifiers, _VK_OF.get(event.nativeVirtualKey(), 0))
+            self._on_result(_modifier_bits(event.modifiers()), _VK_OF.get(event.nativeVirtualKey(), 0))
         return True

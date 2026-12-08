@@ -118,7 +118,7 @@ def test_settings_rejects_bad_file(tmp_path, monkeypatch, content):
 def test_settings_defaults_without_file(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "SETTINGS_FILE", tmp_path / "fehlt.json")
     loaded = settings.load()
-    assert loaded["hotkey"] == "F10"
+    assert loaded["hotkey"] == ("Cmd+Shift+2" if sys.platform == "darwin" else "F10")
     assert loaded["pin_shadow"] is True
 
 
@@ -166,3 +166,17 @@ def test_check_hotkey(monkeypatch):
     assert hotkey.check("F9", owned, {"Schnellkopie": "F9"})[0] == "error"
     level, message = hotkey.check("Strg+C", owned, {})
     assert level == "warning" and "Kopieren" in message
+
+
+@pytest.mark.parametrize("text", ["Shift+2", "A", "Leertaste"])
+def test_check_warns_when_key_could_no_longer_be_typed(monkeypatch, text):
+    monkeypatch.setattr(hotkey, "_KNOWN", {})
+    level, message = hotkey.check(text, set(), {})
+    assert level == "warning" and "tippen" in message
+
+
+@pytest.mark.parametrize("text", ["F10", "Shift+F9", "Strg+Shift+2", "Alt+A", "Win+Shift+2"])
+def test_check_accepts_keys_that_stay_typeable(monkeypatch, text):
+    monkeypatch.setattr(hotkey, "_KNOWN", {})
+    monkeypatch.setattr(hotkey, "is_free", lambda _text: True)
+    assert hotkey.check(text, set(), {}) is None
