@@ -1,5 +1,7 @@
 ﻿"""Aufnahme: friert jeden Monitor ein, lässt einen Bereich auswählen und darauf zeichnen."""
 
+import sys
+
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QCursor, QGuiApplication, QKeySequence, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
@@ -7,6 +9,9 @@ from PySide6.QtWidgets import QWidget
 from . import geometry, magnifier, redact, style, windows
 from .editing import Editing
 from .toolbar import Toolbar
+
+if sys.platform == "darwin":
+    from . import macos
 
 _CURSORS = {
     "tl": Qt.SizeFDiagCursor, "br": Qt.SizeFDiagCursor, "tr": Qt.SizeBDiagCursor, "bl": Qt.SizeBDiagCursor,
@@ -31,6 +36,8 @@ class CaptureSession:
         self.overlays = [Overlay(self, screen, pixmap) for screen, pixmap in shots]
         for overlay in self.overlays:
             overlay.show()
+            if sys.platform == "darwin":
+                macos.float_overlay(overlay)  # nach show(): Qt setzt die Fensterebene beim Anzeigen
         active = QGuiApplication.screenAt(QCursor.pos())
         for overlay in self.overlays:
             if overlay.screen_ref is active:
@@ -63,6 +70,7 @@ class Overlay(Editing, QWidget):
     def __init__(self, session: CaptureSession, screen, pixmap):
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
         self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setAttribute(Qt.WA_MacAlwaysShowToolWindow)  # Mac: Tool-Fenster sonst unsichtbar, solange Snippy hinten
         self.session, self.screen_ref = session, screen
         self.pixmap = pixmap
         # echte Pixel pro logischem Pixel; aus der Bildgröße, damit es auch bei 125 %/150 % stimmt
@@ -121,16 +129,21 @@ class Overlay(Editing, QWidget):
         self.session.finish()  # Aufnahme ist damit fertig (beim angehefteten Bild geht es weiter)
 
     # ---------- Fenster-Erkennung ----------
+    def _native_scale(self) -> float:
+        """Faktor zwischen Overlay-Punkten und den Koordinaten von windows.snapshot()."""
+        return self.dpr if windows.PHYSICAL_PIXELS else 1.0
+
     def hover_rect(self) -> QRect | None:
         """Markiertes Fenster/Element in Overlay-Koordinaten (nur vor der Auswahl)."""
         if self.sel is not None or not self.hover_chain:
             return None
         native = self.hover_chain[min(self.hover_level, len(self.hover_chain) - 1)]
-        # Windows liefert echte Pixel; Annahme: Qt behält den Monitor-Ursprung in echten Pixeln bei
-        origin = self.screen_ref.geometry().topLeft()
-        x0, y0 = (native.x() - origin.x()) / self.dpr, (native.y() - origin.y()) / self.dpr
-        x1 = (native.x() + native.width() - origin.x()) / self.dpr
-        y1 = (native.y() + native.height() - origin.y()) / self.dpr
+        # Windows liefert echte Pixel; Annahme: Qt behält den Monitor-Ursprung in echten Pixeln bei.
+        # macOS liefert Punkte wie Qt, dann ist der Faktor 1.
+        origin, scale = self.screen_ref.geometry().topLeft(), self._native_scale()
+        x0, y0 = (native.x() - origin.x()) / scale, (native.y() - origin.y()) / scale
+        x1 = (native.x() + native.width() - origin.x()) / scale
+        y1 = (native.y() + native.height() - origin.y()) / scale
         local = QRect(round(x0), round(y0), round(x1) - round(x0), round(y1) - round(y0))
         return local.intersected(self.rect())
 
@@ -139,8 +152,8 @@ class Overlay(Editing, QWidget):
         if pos is None:
             self.hover_chain = []
         else:
-            origin = self.screen_ref.geometry().topLeft()
-            native = QPoint(origin.x() + round(pos.x() * self.dpr), origin.y() + round(pos.y() * self.dpr))
+            origin, scale = self.screen_ref.geometry().topLeft(), self._native_scale()
+            native = QPoint(origin.x() + round(pos.x() * scale), origin.y() + round(pos.y() * scale))
             chain = windows.chain_at(self.session.windows, native)
             if not chain or not self.hover_chain or chain[0] != self.hover_chain[0]:
                 self.hover_level = 0  # anderes Fenster: wieder beim ganzen Fenster anfangen

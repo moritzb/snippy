@@ -1,5 +1,5 @@
 # Prüft jeden Push auf main und jeden Pull Request: dieselben Checks wie lokal (ruff, pytest).
-# Windows-Runner, weil Snippy Windows-APIs nutzt (Registry, Hotkeys, Texterkennung).
+# Auf Windows und macOS, weil Snippy je System eigene Schnittstellen nutzt (Hotkeys, Texterkennung, Autostart).
 name: CI
 
 on:
@@ -12,7 +12,11 @@ permissions:
 
 jobs:
   test:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false  # ein rotes System soll das andere nicht abbrechen
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

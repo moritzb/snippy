@@ -1,4 +1,4 @@
-import winreg
+import sys
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -14,6 +14,11 @@ from snippy.output import unique_path
 from snippy.settings_window import SettingsWindow
 from snippy.toolbar import Toolbar
 from snippy.toolbar_editor import ToolbarEditor
+
+
+def defaults() -> dict:
+    """Standardwerte wie unter Windows (Aufnahme mit F10), damit die Tests auch am Mac dasselbe prüfen."""
+    return {**settings.defaults(), "hotkey": "F10"}
 
 
 @pytest.fixture
@@ -49,20 +54,25 @@ def test_save_as_jpg(qapp, tmp_path):
     assert unique_path(tmp_path, datetime(2026, 1, 2, 3, 4, 5), "jpg").name == "Snippy_2026-01-02_03-04-05.jpg"
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Registry gibt es nur unter Windows")
 def test_autostart_entry(monkeypatch):
+    import winreg
+
+    from snippy import autostart_win
+
     test_key = r"Software\SnippyTest\Run"  # nicht den echten Autostart anfassen
     winreg.CreateKey(winreg.HKEY_CURRENT_USER, test_key).Close()
-    monkeypatch.setattr(autostart, "RUN_KEY", test_key)
+    monkeypatch.setattr(autostart_win, "RUN_KEY", test_key)
     try:
-        assert not autostart.is_enabled()
-        autostart.set_enabled(True)
-        assert autostart.is_enabled()
+        assert not autostart_win.is_enabled()
+        autostart_win.set_enabled(True)
+        assert autostart_win.is_enabled()
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, test_key) as key:
-            value = winreg.QueryValueEx(key, autostart.NAME)[0]
+            value = winreg.QueryValueEx(key, autostart_win.NAME)[0]
         assert value.endswith('pythonw.exe" -m snippy'), value
-        autostart.set_enabled(False)
-        autostart.set_enabled(False)  # zweimal aus ist kein Fehler
-        assert not autostart.is_enabled()
+        autostart_win.set_enabled(False)
+        autostart_win.set_enabled(False)  # zweimal aus ist kein Fehler
+        assert not autostart_win.is_enabled()
     finally:
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, test_key)
         winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\SnippyTest")
@@ -73,12 +83,13 @@ def free_keys(monkeypatch):
     """Belegung steuerbar statt vom echten System abhängig."""
     taken = set()
     monkeypatch.setattr(hotkey, "is_free", lambda text: hotkey.parse_hotkey(text) not in taken)
+    monkeypatch.setattr(hotkey, "_KNOWN", hotkey._KNOWN_WIN)  # bekannte Belegungen wie unter Windows, auch am Mac
     return taken
 
 
 def test_window_records_hotkey_and_applies(qapp, free_keys):
     applied = []
-    window = SettingsWindow(settings.defaults(), False, lambda new, start: applied.append((new, start)))
+    window = SettingsWindow(defaults(), False, lambda new, start: applied.append((new, start)))
     window.hotkey._recorded(hotkey.MOD_CONTROL | hotkey.MOD_SHIFT, ord("Q"))
     window.quick_hotkey._recorded(0, 0x7A)  # F11
     assert window.hotkey.button.text() == "Strg+Shift+Q"
@@ -97,7 +108,7 @@ def test_window_records_hotkey_and_applies(qapp, free_keys):
 def test_capture_hotkey_can_be_switched_off(qapp, free_keys):
     """Wer nur die Schnellkopie nutzt, schaltet den Aufnahme-Hotkey aus; aufnehmen geht weiter per Tray-Icon."""
     applied = []
-    window = SettingsWindow(settings.defaults(), False, lambda new, start: applied.append(new))
+    window = SettingsWindow(defaults(), False, lambda new, start: applied.append(new))
     window.hotkey.findChild(QToolButton).click()  # ×
     window.quick_hotkey._recorded(hotkey.MOD_CONTROL | hotkey.MOD_SHIFT, ord("Q"))
     window._apply()
@@ -154,7 +165,7 @@ def test_placeholder_moves_only_when_neighbour_is_covered(qapp):
 
 def test_apply_button_keeps_window_open(qapp, free_keys):
     applied = []
-    window = SettingsWindow(settings.defaults(), False, lambda new, start: applied.append(new))
+    window = SettingsWindow(defaults(), False, lambda new, start: applied.append(new))
     window.hotkey._recorded(0, 0x78)  # F9
     window._apply(close=False)
     assert applied[-1]["hotkey"] == "F9" and window.result() == 0
@@ -166,7 +177,7 @@ def test_apply_button_keeps_window_open(qapp, free_keys):
 
 def test_window_blocks_conflicts(qapp, free_keys):
     applied = []
-    window = SettingsWindow(settings.defaults(), False, lambda new, start: applied.append(new))
+    window = SettingsWindow(defaults(), False, lambda new, start: applied.append(new))
     window.quick_hotkey._recorded(0, 0x79)  # F10 = schon der Aufnahme-Hotkey
     assert "Aufnahme" in window.quick_hotkey.note.text()
     window._apply()
@@ -191,7 +202,7 @@ def test_window_blocks_conflicts(qapp, free_keys):
 
 
 def test_window_shows_apply_problem(qapp, free_keys):
-    window = SettingsWindow(settings.defaults(), False, lambda new, start: "Hotkey F10 ist schon belegt.")
+    window = SettingsWindow(defaults(), False, lambda new, start: "Hotkey F10 ist schon belegt.")
     window._apply()
     assert window.error.text() == "Hotkey F10 ist schon belegt." and not window.result()
     window.close()
@@ -220,7 +231,7 @@ class FakeHotkey:
 
 def fake_app(blocked=()):
     owners = {}
-    app = SimpleNamespace(settings=settings.defaults(), settings_broken=True,
+    app = SimpleNamespace(settings=defaults(), settings_broken=True,
                           hotkey=FakeHotkey(owners, blocked), quick_hotkey=FakeHotkey(owners, blocked))
     app.hotkey.register("F10")
     return app
@@ -319,7 +330,7 @@ def test_old_settings_with_undo_redo_still_load(settings_file):
 
 
 def test_remember_toolbar_choice(settings_file, monkeypatch):
-    app = SimpleNamespace(settings=settings.defaults(), notify=lambda *a, **k: None, settings_broken=False)
+    app = SimpleNamespace(settings=defaults(), notify=lambda *a, **k: None, settings_broken=False)
     monkeypatch.setattr(Toolbar, "color", QColor("#AF52DE"))
     monkeypatch.setattr(Toolbar, "size_level", 7)
     monkeypatch.setattr(Toolbar, "filled", True)
@@ -332,7 +343,7 @@ def test_broken_file_is_not_overwritten_automatically(settings_file, monkeypatch
     settings_file.parent.mkdir()
     settings_file.write_text('{"format": "gif", "save_dir": "D:\\Eigene"}', encoding="utf-8")
     before = settings_file.read_text(encoding="utf-8")
-    app = SimpleNamespace(settings=settings.defaults(), notify=lambda *a, **k: None, settings_broken=True)
+    app = SimpleNamespace(settings=defaults(), notify=lambda *a, **k: None, settings_broken=True)
     monkeypatch.setattr(Toolbar, "color", QColor("#AF52DE"))
     SnippyApp.remember_toolbar(app)
     assert settings_file.read_text(encoding="utf-8") == before
@@ -367,7 +378,7 @@ def test_window_records_in_one_field_at_a_time(qapp, free_keys, monkeypatch):
                 self.on_result(None, None)
 
     monkeypatch.setattr(hotkey, "KeyRecorder", FakeRecorder)
-    window = SettingsWindow(settings.defaults(), False, lambda new, start: None)
+    window = SettingsWindow(defaults(), False, lambda new, start: None)
     window.hotkey.button.click()
     assert window.hotkey.recorder.active
     window.quick_hotkey.button.click()
@@ -376,7 +387,10 @@ def test_window_records_in_one_field_at_a_time(qapp, free_keys, monkeypatch):
     window.close()
 
 
+@pytest.mark.skipif(sys.platform != "win32", reason="Registry-Befehl gibt es nur unter Windows")
 def test_autostart_starts_the_exe_when_built(monkeypatch):
+    from snippy import autostart_win
+
     monkeypatch.setattr("sys.frozen", True, raising=False)
     monkeypatch.setattr("sys.executable", r"C:\Tools\Snippy.exe")
-    assert autostart.command() == r'"C:\Tools\Snippy.exe"'
+    assert autostart_win.command() == r'"C:\Tools\Snippy.exe"'

@@ -1,3 +1,4 @@
+import sys
 from datetime import datetime
 
 import pytest
@@ -9,6 +10,7 @@ from snippy.hotkey import MOD_ALT, MOD_CONTROL, MOD_SHIFT, parse_hotkey
 from snippy.output import unique_path
 
 BOUNDS = QRect(0, 0, 1000, 800)
+WINDOWS_NAMES = pytest.mark.skipif(sys.platform == "darwin", reason="am Mac heißen Alt und Win Option und Cmd")
 
 
 @pytest.mark.parametrize("text, expected", [
@@ -131,7 +133,8 @@ def test_unique_path_never_overwrites(tmp_path):
 
 @pytest.mark.parametrize("mods, vk, text", [
     (hotkey.MOD_CONTROL | hotkey.MOD_SHIFT, ord("A"), "Strg+Shift+A"),
-    (0, 0x79, "F10"), (hotkey.MOD_ALT, 0x2C, "Alt+Druck"), (hotkey.MOD_WIN, ord("5"), "Win+5"),
+    (0, 0x79, "F10"), pytest.param(hotkey.MOD_ALT, 0x2C, "Alt+Druck", marks=WINDOWS_NAMES),
+    pytest.param(hotkey.MOD_WIN, ord("5"), "Win+5", marks=WINDOWS_NAMES),
 ])
 def test_hotkey_text_roundtrip(mods, vk, text):
     assert hotkey.hotkey_text(mods, vk) == text
@@ -155,6 +158,7 @@ def test_combo_tracker():
 
 def test_check_hotkey(monkeypatch):
     monkeypatch.setattr(hotkey, "is_free", lambda text: text != "Strg+K")
+    monkeypatch.setattr(hotkey, "_KNOWN", hotkey._KNOWN_WIN)
     owned = {"F10", "Strg+K"}  # Strg+K hält Snippy selbst (Schnellkopie): Tauschen muss gehen
     assert hotkey.check("F9", owned, {"Schnellkopie": ""}) is None
     assert hotkey.check("Strg+K", owned, {"Schnellkopie": "F10"}) is None

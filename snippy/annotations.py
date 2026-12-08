@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from PySide6.QtCore import QLineF, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPainterPath, QPen, QPolygonF
 
-from . import geometry
+from . import geometry, style
 
 TOOLS = ("rect", "ellipse", "line", "arrow", "pen", "marker", "text", "mosaic", "blur", "spotlight", "counter", "eraser")
 
@@ -70,7 +70,7 @@ class Shape:
 
     # ---------- Treffer ----------
     def font(self) -> QFont:
-        font = QFont("Segoe UI")
+        font = QFont(style.UI_FONT)
         font.setPixelSize(self.font_px())
         return font
 
@@ -208,7 +208,7 @@ def _paint_counter(p: QPainter, center: QPoint, r: int, color: QColor, number: i
     p.setPen(QPen(Qt.white, 2))
     p.setBrush(color)
     p.drawEllipse(center, r, r)
-    font = QFont("Segoe UI")
+    font = QFont(style.UI_FONT)
     font.setBold(True)
     font.setPixelSize(int(r * 1.1))
     p.setFont(font)

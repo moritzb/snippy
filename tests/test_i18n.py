@@ -26,7 +26,8 @@ def texts_in_code() -> set[str]:
                 found.add(node.args[0].value)
     tables = (toolbar.TOOL_TIPS, toolbar.HISTORY_TIPS, toolbar.ACTION_TIPS, redact.LABELS, redact.STYLE_LABELS)
     found |= {text for table in tables for text in table.values()}
-    found |= set(hotkey._KNOWN.values()) | set(magnifier.HINT_LINES) | {settings_window.UNSUPPORTED}
+    found |= set(hotkey._KNOWN_WIN.values()) | set(hotkey._KNOWN_MAC.values()) | set(magnifier.HINT_LINES)
+    found |= {settings_window.UNSUPPORTED_WIN, settings_window.UNSUPPORTED_MAC}
     return found
 
 

@@ -17,6 +17,9 @@ from .pin import PinWindow
 from .settings_window import SettingsWindow
 from .toolbar import Toolbar
 
+if sys.platform == "darwin":
+    from . import macos
+
 
 def tray_icon(size: int = 64) -> QIcon:
     pixmap = QPixmap(size, size)
@@ -112,6 +115,10 @@ class SnippyApp:
             self.capture()
 
     def capture(self, quick: bool = False):
+        if sys.platform == "darwin" and not macos.screen_capture_allowed():
+            self.notify(t("Bitte Snippy unter Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme "
+                          "erlauben und Snippy neu starten."), error=True)
+            return
         if self.session is None:
             self.session = CaptureSession(output.copy_to_clipboard, self.save, self.pin, self._session_done, quick)
 
@@ -207,6 +214,8 @@ def main():
     qt_app = QApplication(sys.argv)
     qt_app.setApplicationName("Snippy")
     qt_app.setQuitOnLastWindowClosed(False)
+    if sys.platform == "darwin":
+        macos.hide_dock_icon()
     _app = SnippyApp(qt_app)  # Referenz halten, sonst räumt Python Tray und Hotkey weg
     sys.exit(qt_app.exec())
 

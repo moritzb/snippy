@@ -1,21 +1,23 @@
-"""Systemweite Hotkeys (Windows-API RegisterHotKey) und Aufnahme einer Tastenkombination fürs Einstellungsfenster."""
+"""Systemweite Hotkeys und Aufnahme einer Tastenkombination fürs Einstellungsfenster.
 
-import ctypes
-from ctypes import wintypes
+Gespeichert wird Text wie „Strg+Shift+A“. Intern gelten Windows' Modifier-Bits und Virtual-Key-Codes, auf dem Mac
+übersetzt hotkey_mac sie. GlobalHotkey, KeyRecorder und is_free kommen aus hotkey_win bzw. hotkey_mac (Dateiende).
+"""
 
-from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication, QTimer
+import sys
 
 from .i18n import t
 
-MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, MOD_NOREPEAT = 0x1, 0x2, 0x4, 0x8, 0x4000
-WM_HOTKEY = 0x0312
-_PROBE_ID = 0xBFFF  # nur kurz für is_free
+MAC = sys.platform == "darwin"
+MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN = 0x1, 0x2, 0x4, 0x8  # Win = Cmd auf dem Mac, Alt = Option
 
 _MODIFIERS = {"ctrl": MOD_CONTROL, "strg": MOD_CONTROL, "alt": MOD_ALT, "shift": MOD_SHIFT, "umschalt": MOD_SHIFT,
-              "win": MOD_WIN}
+              "win": MOD_WIN, "cmd": MOD_WIN, "option": MOD_ALT}
 _NAMED_KEYS = {"print": 0x2C, "druck": 0x2C, "space": 0x20, "leertaste": 0x20, "pause": 0x13, "insert": 0x2D,
                "einfg": 0x2D}
-_DISPLAY = ((MOD_CONTROL, "Strg"), (MOD_ALT, "Alt"), (MOD_SHIFT, "Shift"), (MOD_WIN, "Win"))
+# Reihenfolge wie bei macOS (⌃⌥⇧⌘) und Windows (Strg+Alt+Shift+Win)
+_DISPLAY = ((MOD_CONTROL, "Strg"), (MOD_ALT, "Option" if MAC else "Alt"), (MOD_SHIFT, "Shift"),
+            (MOD_WIN, "Cmd" if MAC else "Win"))
 _KEY_NAMES = {0x2C: "Druck", 0x20: "Leertaste", 0x13: "Pause", 0x2D: "Einfg"}
 
 
@@ -58,9 +60,9 @@ def display(text: str) -> str:
         return text
 
 
-# Bekannte Belegungen: Windows verrät nicht, welches Programm einen Hotkey registriert hat, und
+# Bekannte Belegungen: das System verrät nicht, welches Programm einen Hotkey registriert hat, und
 # Programm-Shortcuts wie Strg+C sind gar nicht registriert. Für die häufigsten sagen wir es selbst.
-_KNOWN = {parse_hotkey(text): meaning for text, meaning in {
+_KNOWN_WIN = {parse_hotkey(text): meaning for text, meaning in {
     "Strg+C": "Kopieren", "Strg+V": "Einfügen", "Strg+X": "Ausschneiden", "Strg+Z": "Rückgängig",
     "Strg+Y": "Wiederholen", "Strg+A": "Alles markieren", "Strg+S": "Speichern", "Strg+F": "Suchen",
     "Strg+P": "Drucken", "Strg+N": "Neu", "Strg+O": "Öffnen", "Strg+W": "Tab/Fenster schließen",
@@ -69,16 +71,15 @@ _KNOWN = {parse_hotkey(text): meaning for text, meaning in {
     "Druck": "Windows: Bildschirmfoto bzw. Snipping Tool", "Alt+Druck": "Windows: Foto des aktiven Fensters",
     "Win+Druck": "Windows: Bildschirmfoto speichern", "Win+Shift+S": "Windows: Snipping Tool",
 }.items()}
-
-
-def is_free(text: str) -> bool:
-    """Probeweise registrieren: False, wenn Windows oder ein anderes Programm die Kombination belegt hat."""
-    modifiers, vk = parse_hotkey(text)
-    user32 = ctypes.windll.user32
-    if not user32.RegisterHotKey(None, _PROBE_ID, modifiers | MOD_NOREPEAT, vk):
-        return False
-    user32.UnregisterHotKey(None, _PROBE_ID)
-    return True
+_KNOWN_MAC = {parse_hotkey(text): meaning for text, meaning in {
+    "Cmd+C": "Kopieren", "Cmd+V": "Einfügen", "Cmd+X": "Ausschneiden", "Cmd+Z": "Rückgängig",
+    "Cmd+Shift+Z": "Wiederholen", "Cmd+A": "Alles markieren", "Cmd+S": "Speichern", "Cmd+F": "Suchen",
+    "Cmd+P": "Drucken", "Cmd+N": "Neu", "Cmd+O": "Öffnen", "Cmd+W": "Tab/Fenster schließen", "Cmd+T": "Neuer Tab",
+    "Cmd+Q": "Programm beenden", "Cmd+H": "Programm ausblenden", "Cmd+M": "Fenster minimieren",
+    "Cmd+Space": "macOS: Spotlight-Suche", "Cmd+Shift+3": "macOS: Bildschirmfoto",
+    "Cmd+Shift+4": "macOS: Bildschirmfoto eines Bereichs", "Cmd+Shift+5": "macOS: Bildschirmfoto-Werkzeuge",
+}.items()}
+_KNOWN = _KNOWN_MAC if MAC else _KNOWN_WIN
 
 
 def check(text: str, owned: set[str], others: dict[str, str]) -> tuple[str, str] | None:
@@ -103,40 +104,7 @@ def check(text: str, owned: set[str], others: dict[str, str]) -> tuple[str, str]
     return None
 
 
-class GlobalHotkey(QAbstractNativeEventFilter):
-    def __init__(self, callback, hotkey_id: int = 1):
-        super().__init__()
-        self._callback, self._id = callback, hotkey_id
-        self._registered = False
-        QCoreApplication.instance().installNativeEventFilter(self)
-
-    def register(self, text: str) -> bool:
-        """False, wenn ein anderes Programm die Taste schon belegt. Leerer Text = aus."""
-        self.unregister()
-        if not text:
-            return True
-        modifiers, vk = parse_hotkey(text)
-        self._registered = bool(ctypes.windll.user32.RegisterHotKey(None, self._id, modifiers | MOD_NOREPEAT, vk))
-        return self._registered
-
-    def unregister(self):
-        if self._registered:
-            ctypes.windll.user32.UnregisterHotKey(None, self._id)
-            self._registered = False
-
-    def nativeEventFilter(self, event_type, message):
-        if event_type == b"windows_generic_MSG":
-            msg = wintypes.MSG.from_address(int(message))
-            if msg.message == WM_HOTKEY and msg.wParam == self._id:
-                QTimer.singleShot(0, self._callback)  # nicht mitten im Native-Event Fenster öffnen
-                return True, 0
-        return False, 0
-
-
 # ---------- Tastenkombination aufnehmen ----------
-WH_KEYBOARD_LL, HC_ACTION = 13, 0
-WM_KEYDOWN, WM_SYSKEYDOWN = 0x100, 0x104
-VK_ESCAPE = 0x1B
 _MODIFIER_KEYS = {0x10: MOD_SHIFT, 0xA0: MOD_SHIFT, 0xA1: MOD_SHIFT, 0x11: MOD_CONTROL, 0xA2: MOD_CONTROL,
                   0xA3: MOD_CONTROL, 0x12: MOD_ALT, 0xA4: MOD_ALT, 0xA5: MOD_ALT, 0x5B: MOD_WIN, 0x5C: MOD_WIN}
 
@@ -163,84 +131,10 @@ class ComboTracker:
         return self.result
 
 
-class _KBDLLHOOKSTRUCT(ctypes.Structure):
-    _fields_ = [("vkCode", wintypes.DWORD), ("scanCode", wintypes.DWORD), ("flags", wintypes.DWORD),
-                ("time", wintypes.DWORD), ("dwExtraInfo", ctypes.c_size_t)]
+# Plattformteil zuletzt: er importiert die Werte und Funktionen von oben
+if MAC:
+    from .hotkey_mac import GlobalHotkey, KeyRecorder, is_free
+else:
+    from .hotkey_win import GlobalHotkey, KeyRecorder, is_free
 
-
-_HOOKPROC = ctypes.WINFUNCTYPE(wintypes.LPARAM, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM)
-_user32 = ctypes.windll.user32
-_user32.SetWindowsHookExW.restype = ctypes.c_void_p
-_user32.SetWindowsHookExW.argtypes = [ctypes.c_int, _HOOKPROC, ctypes.c_void_p, wintypes.DWORD]
-_user32.CallNextHookEx.restype = wintypes.LPARAM
-_user32.CallNextHookEx.argtypes = [ctypes.c_void_p, ctypes.c_int, wintypes.WPARAM, wintypes.LPARAM]
-_user32.UnhookWindowsHookEx.argtypes = [ctypes.c_void_p]
-ctypes.windll.kernel32.GetModuleHandleW.restype = ctypes.c_void_p
-
-
-class KeyRecorder:
-    """Nimmt die nächste Tastenkombination auf und schluckt solange systemweit alle Tasten.
-
-    So lösen beim Eintippen weder fremde Shortcuts (z. B. Win+Shift+S) noch Snippys eigene Hotkeys aus.
-    on_result(modifiers, vk) bei Erfolg, on_result(None, None) bei Esc oder nach TIMEOUT_MS.
-    Sicherung gegen eine "tote" Tastatur: Zeitlimit, Ende beim Loslassen aller Tasten, und Windows
-    entfernt einen Hook ohnehin, wenn er hängt. Strg+Alt+Entf und Win+L lassen sich nie abfangen.
-    """
-
-    TIMEOUT_MS = 10000
-
-    def __init__(self, on_result):
-        self._on_result = on_result
-        self._handle = None
-        self._proc = _HOOKPROC(self._hook)  # Referenz halten, sonst räumt Python den Callback weg
-        self._timer = QTimer(singleShot=True, interval=self.TIMEOUT_MS)
-        self._timer.timeout.connect(self.cancel)
-
-    @property
-    def active(self) -> bool:
-        return self._handle is not None
-
-    def start(self):
-        if self.active:
-            return
-        self._tracker = ComboTracker()
-        self._delivered = False
-        self._handle = _user32.SetWindowsHookExW(WH_KEYBOARD_LL, self._proc,
-                                                 ctypes.windll.kernel32.GetModuleHandleW(None), 0)
-        if not self._handle:
-            raise OSError("Tastatur-Hook ließ sich nicht einrichten")
-        self._timer.start()
-
-    def stop(self):
-        self._timer.stop()
-        if self._handle is not None:
-            _user32.UnhookWindowsHookEx(self._handle)
-            self._handle = None
-
-    def cancel(self):
-        if self.active:
-            self.stop()
-            if not self._delivered:
-                self._on_result(None, None)
-
-    def _deliver(self, combo):
-        if combo == (0, VK_ESCAPE):
-            self._on_result(None, None)
-        else:
-            self._on_result(*combo)
-
-    def _hook(self, n_code, w_param, l_param):
-        if n_code != HC_ACTION or self._handle is None:
-            return _user32.CallNextHookEx(None, n_code, w_param, l_param)
-        try:
-            key = _KBDLLHOOKSTRUCT.from_address(l_param)
-            combo = self._tracker.feed(key.vkCode, w_param in (WM_KEYDOWN, WM_SYSKEYDOWN))
-            if combo is not None:
-                self._delivered = True
-                QTimer.singleShot(0, lambda: self._deliver(combo))  # Hook muss schnell zurückkehren
-            if self._tracker.result is not None and not self._tracker.held:
-                QTimer.singleShot(0, self.stop)  # erst wenn alles losgelassen ist, sonst landen Reste bei Programmen
-        except Exception:  # noqa: BLE001 - im Hook nie hängen bleiben, lieber die Aufnahme beenden
-            QTimer.singleShot(0, self.cancel)
-            return _user32.CallNextHookEx(None, n_code, w_param, l_param)
-        return 1  # Taste schlucken
+__all__ = ["GlobalHotkey", "KeyRecorder", "check", "display", "hotkey_text", "is_free", "parse_hotkey"]

@@ -91,6 +91,8 @@ EN = {
     "Hotkey für Schnellkopie\n(markieren = sofort kopiert)": "Quick copy hotkey\n(select = copied instantly)",
     "Schatten bei angehefteten Bildern": "Shadow on pinned images",
     "Mit Windows starten": "Start with Windows",
+    "Bei der Anmeldung starten": "Start at login",
+    "Automatisch (Systemsprache)": "Automatic (system language)",
     "Speicherordner": "Save folder",
     "Ordner wählen": "Choose folder",
     "Dateiformat": "File format",
@@ -183,6 +185,19 @@ EN = {
     "Windows: Foto des aktiven Fensters": "Windows: screenshot of the active window",
     "Windows: Bildschirmfoto speichern": "Windows: save screenshot",
     "Windows: Snipping Tool": "Windows: Snipping Tool",
+    "Programm beenden": "Quit app",
+    "Programm ausblenden": "Hide app",
+    "Fenster minimieren": "Minimize window",
+    "macOS: Spotlight-Suche": "macOS: Spotlight search",
+    "macOS: Bildschirmfoto": "macOS: screenshot",
+    "macOS: Bildschirmfoto eines Bereichs": "macOS: screenshot of an area",
+    "macOS: Bildschirmfoto-Werkzeuge": "macOS: screenshot tools",
+    # macOS
+    "Bitte Snippy unter Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme erlauben und Snippy neu "
+    "starten.": "Please allow Snippy under System Settings → Privacy & Security → Screen Recording, then restart Snippy.",
+    "Diese Taste geht nicht als Hotkey. Möglich: A–Z, 0–9, F1–F20, Leertaste, jeweils auch mit Strg, Option, Shift, "
+    "Cmd.": "This key cannot be used as a hotkey. Possible: A–Z, 0–9, F1–F20, Space, each also with Ctrl, Option, "
+            "Shift, Cmd.",
 }
 
 set_language("auto")  # bis die Einstellungen gelesen sind, z. B. für deren Fehlermeldung

@@ -21,6 +21,8 @@ TOOL_TIPS = {
 }
 ICON_UNDO, ICON_REDO = "", ""
 ICON_EDIT = ""  # Stift aus Segoe Fluent Icons
+if style.MAC:  # wie in style.py
+    ICON_UNDO, ICON_REDO, ICON_EDIT = "↶", "↷", "✎"
 HISTORY_TIPS = {"undo": "Rückgängig (Strg+Z)", "redo": "Wiederholen (Strg+Y)"}  # immer bei den Werkzeugen
 # Knöpfe rechts davon, in dieser Reihenfolge; im Einstellungsfenster einzeln abwählbar
 ACTION_TIPS = {
@@ -80,7 +82,7 @@ def tool_icon(kind: str) -> QIcon:
         p.setPen(QPen(QColor(232, 232, 232, 120), 5, Qt.SolidLine, Qt.RoundCap))
         p.drawLine(QPointF(4, 13), QPointF(16, 7))
     elif kind == "text":
-        font = QFont("Segoe UI")
+        font = QFont(style.UI_FONT)
         font.setPixelSize(15)
         p.setFont(font)
         p.drawText(QRectF(0, 0, 20, 20), Qt.AlignCenter, "T")
@@ -97,7 +99,7 @@ def tool_icon(kind: str) -> QIcon:
                     p.drawEllipse(QRectF(4 + col * 4, 4 + row * 4, 4, 4))
     elif kind == "counter":
         p.drawEllipse(QRectF(3.5, 3.5, 13, 13))
-        font = QFont("Segoe UI")
+        font = QFont(style.UI_FONT)
         font.setPixelSize(10)
         font.setBold(True)
         p.setFont(font)
