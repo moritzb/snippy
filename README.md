@@ -139,8 +139,9 @@ English or German Windows it is usually installed already.
    Screen Recording*, then quit Snippy from the menu bar icon and open it again.
 
 > [!NOTE]
-> After an update, macOS no longer recognizes the unsigned app as the one you allowed. If the capture only shows
-> the desktop background, remove Snippy from the *Screen Recording* list with "–" and allow it again.
+> After an update, macOS may no longer recognize the unsigned app as the one you allowed. If the capture only shows
+> the desktop background even though Snippy is allowed, switching it off and on again does not help: select Snippy
+> in the *Screen Recording* list, remove it with "–", quit and reopen Snippy, and allow it again when macOS asks.
 
 Uninstall by moving Snippy from *Applications* to the Trash.
 

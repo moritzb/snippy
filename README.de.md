@@ -142,8 +142,10 @@ Texterkennung; bei deutschem oder englischem Windows ist das normalerweise schon
    Bildschirmaufnahme* erlauben, dann Snippy über das Menüleisten-Symbol beenden und neu öffnen.
 
 > [!NOTE]
-> Nach einem Update erkennt macOS die unsignierte App nicht mehr als die erlaubte. Zeigt die Aufnahme nur den
-> Schreibtisch-Hintergrund, Snippy in der Liste *Bildschirmaufnahme* mit „–“ entfernen und neu erlauben.
+> Nach einem Update erkennt macOS die unsignierte App möglicherweise nicht mehr als die erlaubte. Zeigt die Aufnahme nur den
+> Schreibtisch-Hintergrund, obwohl Snippy erlaubt ist, hilft Aus- und Einschalten nicht: Snippy in der Liste
+> *Bildschirmaufnahme* auswählen, mit „–“ entfernen, Snippy beenden und neu öffnen und das Recht erneut erteilen,
+> wenn macOS fragt.
 
 Deinstallieren: Snippy aus *Programme* in den Papierkorb ziehen.
 
