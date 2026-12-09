@@ -21,21 +21,26 @@ if sys.platform == "darwin":
     from . import macos
 
 
-def tray_icon(size: int = 64) -> QIcon:
+def tray_icon(size: int = 64, template: bool = False) -> QIcon:
+    """template: einfarbig für die Mac-Menüleiste, Ecken durchsichtig; macOS färbt es passend zu hell/dunkel ein."""
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.transparent)
     p = QPainter(pixmap)
     p.setRenderHint(QPainter.Antialiasing)
     p.scale(size / 64, size / 64)  # gezeichnet in 64er-Koordinaten
     p.setPen(Qt.NoPen)
-    p.setBrush(style.ACCENT)
+    p.setBrush(Qt.black if template else style.ACCENT)
     p.drawRoundedRect(QRectF(2, 2, 60, 60), 14, 14)
+    if template:
+        p.setCompositionMode(QPainter.CompositionMode_DestinationOut)  # Ecken ausstanzen statt weiß malen
     p.setPen(QPen(Qt.white, 6, Qt.SolidLine, Qt.RoundCap))
     for x, y, dx, dy in ((16, 16, 1, 1), (48, 16, -1, 1), (16, 48, 1, -1), (48, 48, -1, -1)):
         p.drawLine(x, y, x + 12 * dx, y)  # Auswahl-Ecken
         p.drawLine(x, y, x, y + 12 * dy)
     p.end()
-    return QIcon(pixmap)
+    icon = QIcon(pixmap)
+    icon.setIsMask(template)  # am Mac ein „Template“-Bild wie die Systemsymbole
+    return icon
 
 
 def register_hotkeys(app, values: dict) -> str | None:
@@ -64,7 +69,7 @@ class SnippyApp:
         self.settings_window: SettingsWindow | None = None
         self.about_window: QMessageBox | None = None
 
-        self.tray = QSystemTrayIcon(tray_icon(), qt_app)
+        self.tray = QSystemTrayIcon(tray_icon(template=sys.platform == "darwin"), qt_app)
         self.tray.setToolTip("Snippy")
         self.tray.activated.connect(self._tray_clicked)
         self.tray.show()

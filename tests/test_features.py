@@ -10,6 +10,7 @@ from PySide6.QtGui import QColor, QGuiApplication, QImage, QMouseEvent, QPainter
 
 from snippy import about, annotations, ocr, redact, settings, windows
 from snippy.annotations import Shape
+from snippy.app import tray_icon
 from snippy.capture import Overlay
 from snippy.pin import MIN_OPACITY, PinWindow
 from snippy.toolbar import Toolbar
@@ -161,6 +162,16 @@ def test_spotlight_dims_only_outside(qapp):
     p.end()
     assert image.pixelColor(40, 40) == QColor(Qt.white)
     assert image.pixelColor(5, 5).lightness() < 200
+
+
+def test_menu_bar_icon_is_one_color_with_cut_out_corners(qapp):
+    icon = tray_icon(64, template=True)
+    image = icon.pixmap(64, 64).toImage()
+    assert icon.isMask()
+    assert image.pixelColor(32, 32) == QColor("black"), "Fläche einfarbig"
+    assert image.pixelColor(22, 16).alpha() == 0, "Auswahl-Ecke durchsichtig"
+    assert image.pixelColor(0, 0).alpha() == 0
+    assert not tray_icon(64).isMask(), "Windows und App-Icon bleiben blau"
 
 
 def wheel(window, steps: int, modifiers=Qt.NoModifier):
