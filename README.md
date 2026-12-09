@@ -7,13 +7,15 @@
 **English** · [Deutsch](README.de.md)
 
 **Select. Annotate. Pin.**<br>
-The lightweight screenshot tool for Windows. Everything runs locally, nothing is uploaded.
+The lightweight screenshot tool for Windows and macOS. Everything runs locally, nothing is uploaded.
 
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1A9FFF?style=flat-square)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B%20%C2%B7%20Apple%20Silicon-1A9FFF?style=flat-square)
 ![License MIT](https://img.shields.io/badge/License-MIT-34C759?style=flat-square)
 ![Offline](https://img.shields.io/badge/100%25-offline-AF52DE?style=flat-square)
 
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-for%20Windows-1A9FFF?style=for-the-badge" alt="Download for Windows"></a>
+<a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-for%20macOS-1A9FFF?style=for-the-badge" alt="Download for macOS"></a>
 
 <br>
 
@@ -21,10 +23,19 @@ The lightweight screenshot tool for Windows. Everything runs locally, nothing is
 
 </div>
 
+> [!IMPORTANT]
+> **Snippy is not signed yet**, so both systems warn the first time you open it. That is expected:
+> - **Windows:** SmartScreen → "More info" → "Run anyway".
+> - **macOS:** open Snippy once, then *System Settings → Privacy & Security* → "Open Anyway". Snippy also needs
+>   *Screen Recording* permission, and macOS asks for it again after each update.
+>
+> Details under [Installation](#installation).
+
 ## How it works
 
-Press <kbd>F10</kbd> → drag an area or click a window → <kbd>Enter</kbd> copies, <kbd>Ctrl</kbd>+<kbd>S</kbd> saves,
-<kbd>F3</kbd> pins the image to the screen.
+Press <kbd>F10</kbd> (macOS: <kbd>⌘</kbd><kbd>⇧</kbd><kbd>2</kbd>) → drag an area or click a window →
+<kbd>Enter</kbd> copies, <kbd>Ctrl</kbd>+<kbd>S</kbd> saves, <kbd>F3</kbd> pins the image to the screen.
+On macOS, <kbd>⌘</kbd> takes the place of <kbd>Ctrl</kbd> everywhere.
 
 ## Features
 
@@ -33,8 +44,8 @@ Press <kbd>F10</kbd> → drag an area or click a window → <kbd>Enter</kbd> cop
 <td width="33%" valign="top">
 
 ### 🎯 Precise capture
-Across all monitors, even with different scaling. Windows and the elements inside them are detected automatically;
-the mouse wheel steps down to smaller elements.
+Across all monitors, even with different scaling. Windows are detected automatically; on Windows also the elements
+inside them, and the mouse wheel steps down to smaller elements.
 
 </td>
 <td width="33%" valign="top">
@@ -56,7 +67,7 @@ The snippet floats above all windows, with zoom, shadow and adjustable opacity. 
 
 ### 🔤 Text recognition
 Select text in the image and copy it as text. One click also covers sensitive data such as email addresses,
-IBANs and generated passwords. Uses the built-in Windows OCR, offline.
+IBANs and generated passwords. Uses the text recognition built into the system (Windows OCR, Apple Vision), offline.
 
 </td>
 <td valign="top">
@@ -89,7 +100,7 @@ Arrange the toolbar via drag and drop, pick your own hotkeys. English or German 
 <td valign="top">
 
 ### 🔒 Private
-No accounts, no cloud, no telemetry. Saves as PNG or JPG, starts with Windows if you like.
+No accounts, no cloud, no telemetry. Saves as PNG or JPG, starts at login if you like.
 
 </td>
 </tr>
@@ -105,16 +116,35 @@ No accounts, no cloud, no telemetry. Saves as PNG or JPG, starts with Windows if
 
 ## Installation
 
+### Windows
+
 1. Download **`Snippy-Setup-<version>.exe`** from the [releases page](../../releases/latest) and run it.
    Snippy installs for the current user without admin rights and shows up in the Start menu.
-2. Snippy lives in the notification area of the taskbar. Capture with <kbd>F10</kbd> or a left click on the tray icon.
+2. The installer is not signed, so Windows SmartScreen warns on first launch: "More info" → "Run anyway".
+3. Snippy lives in the notification area of the taskbar. Capture with <kbd>F10</kbd> or a left click on the tray icon.
 
-> [!NOTE]
-> The installer is not signed, so Windows SmartScreen warns on first launch: "More info" → "Run anyway".
-> Uninstall via *Settings → Apps*.
+Uninstall via *Settings → Apps*.
 
 **Requirements:** Windows 10 or 11 (64-bit). Text recognition needs a Windows language pack with OCR support; on
 English or German Windows it is usually installed already.
+
+### macOS
+
+1. Download **`Snippy-<version>-macOS.dmg`** from the [releases page](../../releases/latest), open it and drag
+   Snippy into *Applications*.
+2. Open Snippy. Since the app is not signed, macOS blocks the first launch. Go to
+   *System Settings → Privacy & Security*, click "Open Anyway" next to the note about Snippy and confirm.
+3. Snippy lives in the menu bar, not in the Dock. On the first capture with <kbd>⌘</kbd><kbd>⇧</kbd><kbd>2</kbd>,
+   macOS asks for *Screen Recording* permission. Allow Snippy under *System Settings → Privacy & Security →
+   Screen Recording*, then quit Snippy from the menu bar icon and open it again.
+
+> [!NOTE]
+> After an update, macOS no longer recognizes the unsigned app as the one you allowed. If the capture only shows
+> the desktop background, remove Snippy from the *Screen Recording* list with "–" and allow it again.
+
+Uninstall by moving Snippy from *Applications* to the Trash.
+
+**Requirements:** macOS 14 Sonoma or later on a Mac with Apple Silicon (M1 or newer).
 
 ## Usage
 
@@ -165,13 +195,13 @@ English or German Windows it is usually installed already.
 
 ## Settings
 
-Tray icon → right-click → **Settings**
+Tray icon → right-click (macOS: menu bar icon → click) → **Settings**
 
 - **General:** hotkeys for capture and quick copy. Click the field and press the combination; if it is already
   taken, the field tells you by what. × switches a hotkey off, e.g. if you only want quick copy; the tray icon
-  always works. Also the language (automatic follows Windows, or English/German), the shadow for
-  pinned images and "Start with Windows".
-- **Save:** folder (default `Pictures\Snippy`) and format (PNG/JPG).
+  always works. Also the language (automatic follows the system, or English/German), the shadow for
+  pinned images and "Start with Windows" (macOS: "Start at login").
+- **Save:** folder (default `Pictures/Snippy`) and format (PNG/JPG).
 - **Toolbar:** add, remove and reorder items via drag and drop; a placeholder shows where they will land.
   Undo/redo are always included, keyboard shortcuts work even without a button. Optionally the drawing tools show up
   right after selecting, without "Edit".
@@ -181,9 +211,10 @@ Tray icon → right-click → **Settings**
 
 <p align="center"><img src="docs/images/settings-toolbar-en.png" width="620" alt="Customize the toolbar via drag and drop"></p>
 
-Version and licenses: tray icon → right-click → **About Snippy**.
+Version and licenses: same menu → **About Snippy**.
 
-Settings are stored in `%APPDATA%\Snippy\settings.json` and are kept across updates.
+Settings are stored in `%APPDATA%\Snippy\settings.json` (macOS: `~/Library/Application Support/Snippy/settings.json`)
+and are kept across updates.
 
 ## License
 

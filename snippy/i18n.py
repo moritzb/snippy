@@ -145,8 +145,8 @@ EN = {
         "Nothing selected to cover (Settings → Sensitive data)",
     # Über Snippy
     "Über Snippy": "About Snippy",
-    "Schlankes Screenshot-Tool für Windows: markieren, beschriften, anheften, Text erkennen.":
-        "Lightweight screenshot tool for Windows: select, annotate, pin, recognize text.",
+    "Schlankes Screenshot-Tool: markieren, beschriften, anheften, Text erkennen.":
+        "Lightweight screenshot tool: select, annotate, pin, recognize text.",
     "MIT-Lizenz": "MIT License",
     "Mit Qt für Python (PySide6 {version}, LGPLv3)": "Built with Qt for Python (PySide6 {version}, LGPLv3)",
     # Hotkeys: Tastennamen

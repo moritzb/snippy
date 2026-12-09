@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "snippy"
-version = "0.2.0"
-description = "Lightweight screenshot tool for Windows: select, annotate, pin, recognize text"
+version = "0.3.0"
+description = "Lightweight screenshot tool for Windows and macOS: select, annotate, pin, recognize text"
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [

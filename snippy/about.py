@@ -29,7 +29,7 @@ def about_box(icon: QIcon) -> QMessageBox:
     box.setIconPixmap(icon.pixmap(64, 64))
     box.setTextFormat(Qt.RichText)
     box.setText(f"<h3>Snippy {version()}</h3>"
-                + t("Schlankes Screenshot-Tool für Windows: markieren, beschriften, anheften, Text erkennen.")
+                + t("Schlankes Screenshot-Tool: markieren, beschriften, anheften, Text erkennen.")
                 + "<br><br>" + t("MIT-Lizenz")
                 + "<br>" + t("Mit Qt für Python (PySide6 {version}, LGPLv3)").format(version=pyside_version))
     return box
