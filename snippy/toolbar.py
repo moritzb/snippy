@@ -31,15 +31,17 @@ HISTORY_TIPS = {"undo": "Rückgängig (Strg+Z)", "redo": "Wiederholen (Strg+Y)"}
 ACTION_TIPS = {
     "ocr": "Text erkennen: Wörter markieren und kopieren",
     "redact": "Sensibles abdecken (E-Mails, Passwörter …, einstellbar)",
-    "pin": "Anheften (F3)", "save": "Speichern (Strg+S)",
+    "pin": "Anheften (F3)", "save": "Speichern (Strg+S)", "save_as": "Speichern unter … (Strg+Shift+S)",
     "close": "Abbrechen (Esc)", "copy": "Kopieren (Enter / Strg+C)",
 }
 ACTIONS = tuple(ACTION_TIPS)
 ACTION_GLYPHS = {"undo": ICON_UNDO, "redo": ICON_REDO, "pin": style.ICON_PIN, "save": style.ICON_SAVE,
+                 "save_as": style.ICON_SAVE_AS,
                  "close": style.ICON_CLOSE, "copy": style.ICON_COPY}  # "ocr" und "redact" sind gezeichnet
 # Mac: Systemsymbole statt der Zeichen oben (die gibt es nur als Ersatz, falls ein Symbol fehlt)
 SF_SYMBOLS = {"edit": "pencil", "undo": "arrow.uturn.backward", "redo": "arrow.uturn.forward", "pin": "pin",
-              "save": "square.and.arrow.down", "copy": "doc.on.doc", "close": "xmark"}
+              "save": "square.and.arrow.down", "save_as": "square.and.arrow.down.on.square", "copy": "doc.on.doc",
+              "close": "xmark"}
 
 
 def _mac_icon(name: str) -> QIcon | None:

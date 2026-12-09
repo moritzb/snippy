@@ -6,7 +6,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QToolButton, QWidget
+from PySide6.QtWidgets import QFileDialog, QToolButton, QWidget
 
 from snippy import autostart, hotkey, output, settings
 from snippy.app import SnippyApp
@@ -30,7 +30,9 @@ def settings_file(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("content", ['{"format": "gif"}', '{"tools": ["laser"]}', '{"size": 99}',
                                      '{"color": "nope"}', '{"tools": "rect"}',
-                                     '{"actions": ["laser"]}', '{"language": "fr"}'])
+                                     '{"actions": ["laser"]}', '{"language": "fr"}',
+                                     '{"redact_custom": [{"name": "Kunde", "pattern": "KD-(", "enabled": true}]}',
+                                     '{"redact_custom": [{"name": "Kunde", "pattern": "KD"}]}'])
 def test_settings_rejects_bad_values(settings_file, content):
     settings_file.parent.mkdir()
     settings_file.write_text(content, encoding="utf-8")
@@ -40,7 +42,8 @@ def test_settings_rejects_bad_values(settings_file, content):
 
 def test_settings_save_and_load_roundtrip(settings_file):
     changed = {**settings.defaults(), "language": "en", "format": "jpg", "tools": ["rect", "arrow"],
-               "color": "#34C759", "size": 9}
+               "color": "#34C759", "size": 9,
+               "redact_custom": [{"name": "Kunde", "pattern": r"KD-\d+", "enabled": False}]}
     settings.save(changed)
     assert settings.load() == changed
     assert not settings_file.with_suffix(".tmp").exists()
@@ -52,6 +55,49 @@ def test_save_as_jpg(qapp, tmp_path):
     path = output.save(pixmap, str(tmp_path), "jpg")
     assert path.suffix == ".jpg" and path.stat().st_size > 0
     assert unique_path(tmp_path, datetime(2026, 1, 2, 3, 4, 5), "jpg").name == "Snippy_2026-01-02_03-04-05.jpg"
+
+
+def save_as_app(tmp_path, monkeypatch, answer):
+    """App mit „Speichern unter“-Dialog, der answer zurückgibt (Dateiname, gewählter Filter)."""
+    app = SimpleNamespace(settings={**defaults(), "save_dir": str(tmp_path / "Standard")}, settings_broken=False,
+                          notices=[])
+    app.notify = lambda text, error=False: app.notices.append((text, error))
+    app._ask_target = lambda: SnippyApp._ask_target(app)
+    monkeypatch.setattr(QFileDialog, "getSaveFileName", staticmethod(lambda *_args: answer))
+    return app
+
+
+def test_save_as_uses_chosen_place_and_remembers_folder(qapp, tmp_path, settings_file, monkeypatch):
+    app = save_as_app(tmp_path, monkeypatch, (str(tmp_path / "Ablage" / "Bericht"), "JPG (*.jpg *.jpeg)"))
+    pixmap = QPixmap(20, 10)
+    pixmap.fill(QColor("red"))
+    SnippyApp.save(app, pixmap, ask=True)
+    assert (tmp_path / "Ablage" / "Bericht.jpg").stat().st_size > 0, "Endung des gewählten Formats ergänzt"
+    assert settings.load()["save_as_dir"] == str(tmp_path / "Ablage"), "nächstes Mal startet der Dialog dort"
+    assert not (tmp_path / "Standard").exists(), "Speicherordner bleibt unberührt"
+
+
+def test_save_as_cancelled_saves_nothing(qapp, tmp_path, settings_file, monkeypatch):
+    app = save_as_app(tmp_path, monkeypatch, ("", ""))
+    SnippyApp.save(app, QPixmap(20, 10), ask=True)
+    assert app.notices == [] and not list(tmp_path.rglob("*.png"))
+
+
+def test_custom_patterns_in_window(qapp, free_keys):
+    applied = []
+    window = SettingsWindow(defaults(), False, lambda new, start: applied.append(new))
+    table = window.redact_custom.table
+    window.redact_custom._add_new()
+    table.item(0, 0).setText("Kunde")
+    table.item(0, 1).setText("KD-(")
+    assert table.item(0, 1).toolTip(), "ungültig: gleich markiert, mit Grund"
+    window._apply()
+    assert applied == [] and "Zeile 1" in window.error.text()
+    table.item(0, 1).setText(r"KD-\d+")
+    table.item(0, 0).setCheckState(Qt.Unchecked)
+    window._apply()
+    assert applied[0]["redact_custom"] == [{"name": "Kunde", "pattern": r"KD-\d+", "enabled": False}]
+    window.close()
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Registry gibt es nur unter Windows")
@@ -101,7 +147,7 @@ def test_window_records_hotkey_and_applies(qapp, free_keys):
     new, start = applied[0]
     assert (new["hotkey"], new["quick_hotkey"]) == ("Strg+Shift+Q", "F11")
     assert "blur" not in new["tools"] and start
-    assert new["actions"] == ["ocr", "redact", "pin", "save", "close"]
+    assert new["actions"] == ["ocr", "redact", "pin", "save", "save_as", "close"]
     window.close()
 
 
@@ -326,7 +372,7 @@ def test_toolbar_without_tools_has_nothing_to_expand(qapp, monkeypatch):
 def test_old_settings_with_undo_redo_still_load(settings_file):
     settings_file.parent.mkdir()
     settings_file.write_text('{"actions": ["undo", "pin", "redo", "copy"]}', encoding="utf-8")
-    assert settings.load()["actions"] == ["redact", "pin", "copy"]  # „redact“ kam nach 0.1 dazu
+    assert settings.load()["actions"] == ["redact", "pin", "save_as", "copy"]  # beide kamen nach 0.1 dazu
 
 
 def test_remember_toolbar_choice(settings_file, monkeypatch):

@@ -9,7 +9,7 @@ from PySide6.QtGui import QColor, QGuiApplication, QKeySequence, QPainter, QPen,
 from PySide6.QtWidgets import QMenu, QToolButton, QWidget
 
 from . import style
-from .editing import Editing
+from .editing import Editing, is_save_as
 from .i18n import t
 from .toolbar import Toolbar
 
@@ -121,8 +121,8 @@ class PinWindow(Editing, QWidget):
     def run_action(self, name: str):
         if name == "copy":
             self._on_copy(self.rendered())
-        elif name == "save":
-            self._on_save(self.rendered())
+        elif name in ("save", "save_as"):
+            self._on_save(self.rendered(), ask=name == "save_as")
         elif name == "close":
             self.set_editing(False)
 
@@ -196,6 +196,8 @@ class PinWindow(Editing, QWidget):
                 self.set_editing(False)
         elif event.matches(QKeySequence.Copy):
             self.run_action("copy")
+        elif is_save_as(event):
+            self.run_action("save_as")
         elif event.matches(QKeySequence.Save):
             self.run_action("save")
 
@@ -216,6 +218,7 @@ class PinWindow(Editing, QWidget):
         menu.addSeparator()
         menu.addAction(t("Kopieren"), lambda: self.run_action("copy"))
         menu.addAction(t("Speichern"), lambda: self.run_action("save"))
+        menu.addAction(t("Speichern unter …"), lambda: self.run_action("save_as"))
         shadow = menu.addAction(t("Schatten"))
         shadow.setCheckable(True)
         shadow.setChecked(self.margin > 0)

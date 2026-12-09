@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -16,7 +17,7 @@ MAC = sys.platform == "darwin"
 _CONFIG_DIR = Path.home() / "Library" / "Application Support" if MAC else Path(os.environ.get("APPDATA", Path.home()))
 SETTINGS_FILE = _CONFIG_DIR / "Snippy" / "settings.json"
 FORMATS = ("png", "jpg")
-ADDED_AFTER_0_1 = ("spotlight", "redact")  # Dateien ohne "known" stammen aus 0.1 und kennen diese noch nicht
+ADDED_AFTER_0_1 = ("spotlight", "redact", "save_as")  # Dateien ohne "known" stammen aus 0.1 und kennen diese noch nicht
 
 
 def defaults() -> dict:
@@ -27,6 +28,7 @@ def defaults() -> dict:
         "quick_hotkey": "",  # Schnellkopie: markieren und sofort kopieren; leer = aus
         "save_dir": str(Path(pictures) / "Snippy"),
         "format": "png",
+        "save_as_dir": "",  # zuletzt bei „Speichern unter“ gewählt; leer = Speicherordner
         "pin_shadow": True,
         "language": "auto",  # "auto" = Windows-Sprache
         "tools": list(annotations.TOOLS),  # in der Leiste sichtbare Werkzeuge
@@ -35,6 +37,7 @@ def defaults() -> dict:
         "known": [*annotations.TOOLS, *ACTIONS],
         "toolbar_expanded": False,  # True: Werkzeuge gleich nach dem Markieren zeigen, ohne „Bearbeiten“
         "redact": list(redact.CATEGORIES),  # was „Sensibles abdecken“ sucht
+        "redact_custom": [],  # eigene Muster: {"name": …, "pattern": regulärer Ausdruck, "enabled": true}
         "redact_style": "black",
         "redact_auto": False,  # nach dem Markieren gleich abdecken
         # zuletzt gewählt in der Leiste
@@ -66,6 +69,7 @@ def load() -> dict:
         "actions": _known_once(settings["actions"], ACTIONS),
         "redact": _known_once(settings["redact"], redact.CATEGORIES),
         "redact_style": settings["redact_style"] in redact.STYLES,
+        "redact_custom": _valid_custom(settings["redact_custom"]),
         "size": annotations.MIN_SIZE <= settings["size"] <= annotations.MAX_SIZE,
         "color": QColor.isValidColorName(settings["color"]),
     }
@@ -85,6 +89,19 @@ def load() -> dict:
 def _known_once(names: list, allowed) -> bool:
     """Listen wie die Leisten-Reihenfolge: nur bekannte Namen, jeder höchstens einmal."""
     return set(names) <= set(allowed) and len(set(names)) == len(names)
+
+
+def _valid_custom(items: list) -> bool:
+    """Jedes eigene Muster vollständig und als regulärer Ausdruck gültig, auch die ausgeschalteten."""
+    fields = {"name": str, "pattern": str, "enabled": bool}
+    if not all(type(item) is dict and item.keys() == fields.keys()
+               and all(type(item[key]) is kind for key, kind in fields.items()) for item in items):
+        return False
+    try:
+        redact.custom_patterns([{**item, "enabled": True} for item in items])
+    except re.error:
+        return False
+    return True
 
 
 def save(settings: dict):

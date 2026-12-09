@@ -1,6 +1,9 @@
 """Einstellungsfenster (Tray → Einstellungen)."""
 
-from PySide6.QtCore import Qt
+import re
+
+from PySide6.QtCore import QDir, Qt
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -9,9 +12,12 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
     QTabWidget,
     QToolButton,
     QVBoxLayout,
@@ -94,6 +100,78 @@ class HotkeyField(QWidget):
             self.note.setText(message)
 
 
+class PatternTable(QWidget):
+    """Eigene Muster für „Sensibles abdecken“: Name mit Häkchen (an/aus) und regulärer Ausdruck, beliebig viele."""
+
+    def __init__(self, items: list[dict]):
+        super().__init__()
+        self.table = QTableWidget(0, 2)
+        self.table.setHorizontalHeaderLabels([t("Name"), t("Regulärer Ausdruck")])
+        self.table.setColumnWidth(0, 180)
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table.verticalHeader().hide()
+        self.table.setMinimumHeight(130)
+        self.table.itemChanged.connect(self._mark)
+        for item in items:
+            self._add_row(item["name"], item["pattern"], item["enabled"])
+        add = QPushButton(t("Hinzufügen"))
+        add.clicked.connect(self._add_new)
+        remove = QPushButton(t("Entfernen"))
+        remove.clicked.connect(lambda: self.table.removeRow(self.table.currentRow()))
+        buttons = QHBoxLayout()
+        buttons.addWidget(add)
+        buttons.addWidget(remove)
+        buttons.addStretch()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.table)
+        layout.addLayout(buttons)
+
+    def _add_row(self, name: str, pattern: str, enabled: bool):
+        row = self.table.rowCount()
+        self.table.insertRow(row)
+        name_item = QTableWidgetItem(name)
+        name_item.setCheckState(Qt.Checked if enabled else Qt.Unchecked)
+        self.table.setItem(row, 0, name_item)
+        self.table.setItem(row, 1, QTableWidgetItem(pattern))
+
+    def _add_new(self):
+        self._add_row(t("Eigenes Muster"), "", True)
+        self.table.setCurrentCell(self.table.rowCount() - 1, 1)
+        self.table.editItem(self.table.currentItem())
+
+    def _mark(self, item: QTableWidgetItem):
+        """Ungültige Ausdrücke gleich beim Eingeben rot, mit dem Grund als Tooltip."""
+        if item.column() != 1:
+            return
+        problem = _pattern_problem(item.text())
+        item.setData(Qt.BackgroundRole, QColor("#FDE7E9") if problem else None)
+        item.setToolTip(problem or "")
+
+    def values(self) -> list[dict]:
+        return [{"name": self.table.item(row, 0).text().strip(), "pattern": self.table.item(row, 1).text(),
+                 "enabled": self.table.item(row, 0).checkState() == Qt.Checked}
+                for row in range(self.table.rowCount())]
+
+    def problem(self) -> str | None:
+        """Erste unvollständige oder ungültige Zeile, als Meldung fürs Fenster."""
+        for row, item in enumerate(self.values(), 1):
+            problem = t("Name fehlt") if not item["name"] else _pattern_problem(item["pattern"])
+            if problem:
+                return t("Eigenes Muster in Zeile {row}: {problem}").format(row=row, problem=problem)
+        return None
+
+
+def _pattern_problem(pattern: str) -> str | None:
+    if not pattern:
+        return t("Ausdruck fehlt")
+    try:
+        re.compile(pattern)
+    except re.error as e:
+        return t("ungültiger Ausdruck ({error})").format(error=e)
+    return None
+
+
 def _form(*rows: tuple[str, QWidget]) -> QWidget:
     page = QWidget()
     form = QFormLayout(page)
@@ -169,13 +247,19 @@ class SettingsWindow(QDialog):
         sensitive_layout.addWidget(QLabel(t("„Sensibles abdecken“ sucht per Texterkennung nach:")))
         for box in self.redact.values():
             sensitive_layout.addWidget(box)
+        sensitive_layout.addSpacing(6)
+        sensitive_layout.addWidget(QLabel(t(r"Eigene Muster (reguläre Ausdrücke, z. B. KD-\d+ für Kundennummern):")))
+        self.redact_custom = PatternTable(settings["redact_custom"])
+        sensitive_layout.addWidget(self.redact_custom)
         sensitive_layout.addSpacing(10)
         cover = _form((t("Abdecken mit"), self.redact_style), ("", self.redact_auto))
         cover.layout().setContentsMargins(0, 0, 0, 0)  # bündig mit den Kästchen darüber
         sensitive_layout.addWidget(cover)
         sensitive_layout.addWidget(QLabel(
             t("Abdeckungen sind normale Zeichnungen: verschieben, löschen und rückgängig machen wie gewohnt. "
-              "Die Erkennung kann etwas übersehen, deshalb vor dem Teilen kurz prüfen."),
+              "Die Erkennung kann etwas übersehen, deshalb vor dem Teilen kurz prüfen. Eigene Muster suchen "
+              "zeilenweise im erkannten Text und unterscheiden Groß- und Kleinschreibung; (?i) am Anfang schaltet "
+              "das ab."),
             wordWrap=True, styleSheet="color: #707070;"))
         sensitive_layout.addStretch()
 
@@ -201,7 +285,7 @@ class SettingsWindow(QDialog):
     def _browse(self):
         folder = QFileDialog.getExistingDirectory(self, t("Speicherordner"), self.save_dir.text())
         if folder:
-            self.save_dir.setText(folder.replace("/", "\\"))
+            self.save_dir.setText(QDir.toNativeSeparators(folder))  # am Mac bleiben es „/“
 
     def values(self) -> dict:
         """Nur die Felder dieses Fensters; die zuletzt gewählte Farbe usw. ergänzt die App."""
@@ -216,6 +300,7 @@ class SettingsWindow(QDialog):
             "actions": self.toolbar_editor.values()[1],
             "toolbar_expanded": self.toolbar_expanded.isChecked(),
             "redact": [name for name, box in self.redact.items() if box.isChecked()],
+            "redact_custom": self.redact_custom.values(),
             "redact_style": redact.STYLES[self.redact_style.currentIndex()],
             "redact_auto": self.redact_auto.isChecked(),
         }
@@ -230,6 +315,7 @@ class SettingsWindow(QDialog):
                 problem = note[1]
         if not new["save_dir"]:
             problem = t("Bitte einen Speicherordner angeben.")
+        problem = problem or self.redact_custom.problem()
         problem = problem or self._on_apply(new, self.autostart.isChecked())
         if problem:
             self.error.setText(problem)

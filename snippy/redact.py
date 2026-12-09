@@ -31,6 +31,7 @@ PADDING = 2
 class Options:
     """Von der App aus den Einstellungen gesetzt, gilt für alle Aufnahmen und angehefteten Bilder."""
     categories: tuple[str, ...] = CATEGORIES
+    custom: tuple[re.Pattern, ...] = ()  # eigene Muster aus den Einstellungen, nur die eingeschalteten
     style = "black"
     auto = False  # nach dem Markieren gleich abdecken
 
@@ -54,20 +55,29 @@ class _Line:
     owners: list[int]  # Wort-Index je Zeichen in text (-1 für die Leerzeichen dazwischen)
 
 
-def find(words, categories) -> list[QRect]:
-    """Bereiche (Bildkoordinaten der Wörter) mit sensiblen Angaben. words: ocr.Word mit line, text, rect."""
+def custom_patterns(items: list[dict]) -> tuple[re.Pattern, ...]:
+    """Eigene Muster wie in settings.json ({"name", "pattern", "enabled"}), nur die eingeschalteten. Wirft re.error."""
+    return tuple(re.compile(item["pattern"]) for item in items if item["enabled"])
+
+
+def find(words, categories, custom=()) -> list[QRect]:
+    """Bereiche (Bildkoordinaten der Wörter) mit sensiblen Angaben. words: ocr.Word mit line, text, rect.
+
+    custom: eigene reguläre Ausdrücke, gesucht wie die eingebauten zeilenweise im erkannten Text.
+    """
+    patterns = [(category, _PATTERNS[category]) for category in categories if category in _PATTERNS]
+    patterns += [("custom", pattern) for pattern in custom]
     hits: list[list[int]] = []
     for line in _lines(words):
-        for category in categories:
-            pattern = _PATTERNS.get(category)
-            if pattern is None:
-                continue
+        for category, pattern in patterns:
             for match in pattern.finditer(line.text):
                 if category == "card" and not _luhn(match.group()):
                     continue
                 if category == "phone" and not 7 <= sum(c.isdigit() for c in match.group()) <= 15:
                     continue
-                hits.append(sorted({i for i in line.owners[match.start():match.end()] if i >= 0}))
+                indices = sorted({i for i in line.owners[match.start():match.end()] if i >= 0})
+                if indices:  # leere Treffer (z. B. eigenes Muster „a*“) oder nur ein Leerzeichen: nichts abzudecken
+                    hits.append(indices)
     if "secret" in categories:
         hits += [[i] for i, word in enumerate(words) if is_secret(word.text)]
     rects = []

@@ -2,17 +2,21 @@
 
 import contextlib
 import sys
+from datetime import datetime
+from pathlib import Path
 
-from PySide6.QtCore import QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
+from PySide6.QtCore import QRectF, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 
-from . import autostart, i18n, output, redact, settings, style
-from .about import about_box
+from . import autostart, i18n, ocr, output, redact, settings, style
+from .about import about_box, version
 from .capture import CaptureSession
 from .hotkey import GlobalHotkey
 from .hotkey import display as hotkey_display
 from .i18n import t
+from .log import LOG_DIR, log
+from .log import setup as setup_log
 from .pin import PinWindow
 from .settings_window import SettingsWindow
 from .toolbar import Toolbar
@@ -57,8 +61,22 @@ def apply_toolbar_settings(values: dict):
     Toolbar.visible_actions = tuple(values["actions"])
     Toolbar.start_expanded = values["toolbar_expanded"]
     redact.Options.categories = tuple(values["redact"])
+    redact.Options.custom = redact.custom_patterns(values["redact_custom"])  # geprüft beim Laden bzw. im Fenster
     redact.Options.style = values["redact_style"]
     redact.Options.auto = values["redact_auto"]
+
+
+def remember(app, chosen: dict):
+    """Zuletzt Gewähltes (Leisten-Farbe, Ordner von „Speichern unter“) in die Datei, ohne Einstellungsfenster."""
+    if all(app.settings[key] == value for key, value in chosen.items()):
+        return
+    app.settings.update(chosen)
+    if app.settings_broken:
+        return
+    try:
+        settings.save(app.settings)
+    except OSError as e:
+        app.notify(t("Einstellungen nicht gespeichert: {error}").format(error=e), error=True)
 
 
 class SnippyApp:
@@ -107,11 +125,14 @@ class SnippyApp:
         self.menu.addAction(t("Schnellkopie"), lambda: self.capture(quick=True))
         self.menu.addAction(t("Einstellungen"), self.open_settings)
         self.menu.addAction(t("Über Snippy"), self.open_about)
+        self.menu.addAction(t("Log-Ordner öffnen"), self.open_logs)
         self.menu.addSeparator()
         self.menu.addAction(t("Beenden"), self.qt_app.quit)
         self.tray.setContextMenu(self.menu)
 
     def notify(self, text: str, error: bool = False):
+        if error:
+            log.warning(text)
         icon = QSystemTrayIcon.Warning if error else QSystemTrayIcon.Information
         self.tray.showMessage("Snippy", text, icon, 4000)
 
@@ -134,16 +155,7 @@ class SnippyApp:
 
     def remember_toolbar(self):
         """Farbe, Größe und Füllen aus der Leiste für den nächsten Start merken."""
-        chosen = {"color": Toolbar.color.name().upper(), "size": Toolbar.size_level, "filled": Toolbar.filled}
-        if all(self.settings[key] == value for key, value in chosen.items()):
-            return
-        self.settings.update(chosen)
-        if self.settings_broken:
-            return
-        try:
-            settings.save(self.settings)
-        except OSError as e:
-            self.notify(t("Einstellungen nicht gespeichert: {error}").format(error=e), error=True)
+        remember(self, {"color": Toolbar.color.name().upper(), "size": Toolbar.size_level, "filled": Toolbar.filled})
 
     def open_settings(self):
         if self.settings_window is None:
@@ -163,6 +175,10 @@ class SnippyApp:
         self.about_window.show()
         self.about_window.raise_()
         self.about_window.activateWindow()
+
+    def open_logs(self):
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(LOG_DIR)))
 
     def _reopen_settings(self):
         """Nach einem Sprachwechsel per Übernehmen: das offene Fenster in der neuen Sprache neu aufbauen."""
@@ -201,13 +217,33 @@ class SnippyApp:
             QTimer.singleShot(0, self._reopen_settings)  # erst wenn das Fenster mit Übernehmen fertig ist
         return None
 
-    def save(self, pixmap: QPixmap):
+    def save(self, pixmap: QPixmap, ask: bool = False):
+        """ask: „Speichern unter“ mit Dialog, sonst mit neuem Namen in den Speicherordner."""
+        target = self._ask_target() if ask else None
+        if ask and target is None:
+            return  # Dialog abgebrochen
         try:
-            path = output.save(pixmap, self.settings["save_dir"], self.settings["format"])
+            if target is None:
+                path = output.save(pixmap, self.settings["save_dir"], self.settings["format"])
+            else:
+                path = output.save_to(pixmap, target)
+                remember(self, {"save_as_dir": str(path.parent)})
         except OSError as e:
             self.notify(t("Speichern fehlgeschlagen: {error}").format(error=e), error=True)
         else:
             self.notify(t("Gespeichert: {name}").format(name=path.name))
+
+    def _ask_target(self) -> Path | None:
+        """Ordner und Name im Dialog des Systems; startet im zuletzt gewählten Ordner, sonst im Speicherordner."""
+        fmt = self.settings["format"]
+        folder = Path(self.settings["save_as_dir"] or self.settings["save_dir"])
+        filters = {"png": "PNG (*.png)", "jpg": "JPG (*.jpg *.jpeg)"}
+        name, chosen = QFileDialog.getSaveFileName(None, t("Speichern unter"),
+                                                   str(output.unique_path(folder, datetime.now(), fmt)),
+                                                   ";;".join(filters.values()), filters[fmt])
+        if not name:
+            return None
+        return output.with_extension(Path(name), "jpg" if chosen == filters["jpg"] else "png")
 
     def pin(self, pixmap: QPixmap, top_left, shapes):
         window = PinWindow(pixmap, top_left, output.copy_to_clipboard, self.save, self.settings["pin_shadow"], shapes)
@@ -220,8 +256,10 @@ def main():
     qt_app = QApplication(sys.argv)
     qt_app.setApplicationName("Snippy")
     qt_app.setQuitOnLastWindowClosed(False)
+    setup_log(version())
     if sys.platform == "darwin":
         macos.hide_dock_icon()
+        ocr.warm_up()
     _app = SnippyApp(qt_app)  # Referenz halten, sonst räumt Python Tray und Hotkey weg
     sys.exit(qt_app.exec())
 

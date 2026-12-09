@@ -20,9 +20,11 @@ def icon_font() -> QFont:
     return QFont(["Segoe Fluent Icons", "Segoe MDL2 Assets"], 13)
 
 
+ICON_SAVE_AS = ""  # Diskette mit Stift
 ICON_PIN, ICON_SAVE, ICON_COPY, ICON_CLOSE = "", "", "", ""
 if MAC:  # die Segoe-Symbole gibt es am Mac nicht; Unicode-Zeichen aus den Systemschriften
     ICON_PIN, ICON_SAVE, ICON_COPY, ICON_CLOSE = "📌", "⤓", "⧉", "✕"
+    ICON_SAVE_AS = "⤓…"
 
 TOOLBAR_CSS = f"""
 QFrame#toolbar {{ background: {PANEL.name()}; border-radius: 6px; }}

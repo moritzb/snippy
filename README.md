@@ -161,7 +161,8 @@ Uninstall by moving Snippy from *Applications* to the Trash.
 | Drag | select an area, then use the handles to resize and move it |
 | <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> / with <kbd>Shift</kbd> | move the selection by 1 px / resize it |
 | <kbd>Enter</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, double-click | copy |
-| <kbd>Ctrl</kbd>+<kbd>S</kbd> | save |
+| <kbd>Ctrl</kbd>+<kbd>S</kbd> | save to the save folder |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | save as: choose folder, name and format |
 | <kbd>F3</kbd> | pin |
 | "Edit" (pen icon) | reveals the drawing tools and undo/redo |
 | Tool in the toolbar | draw inside the selection; click again to deselect it |
@@ -186,7 +187,7 @@ Uninstall by moving Snippy from *Applications* to the Trash.
 | Mouse wheel | zoom |
 | <kbd>Ctrl</kbd>+mouse wheel | opacity (20–100 %) |
 | Drag | move |
-| Right-click | edit, copy, save, shadow on/off, original size, opacity, close |
+| Right-click | edit, copy, save, save as, shadow on/off, original size, opacity, close |
 | Double-click / <kbd>Esc</kbd> | close |
 | Right-click → Edit | the same toolbar as when capturing, already expanded; drawings from the capture stay editable |
 | While editing | <kbd>Ctrl</kbd>+<kbd>C</kbd> copies the image or the selected text (the image stays open); <kbd>Esc</kbd> first leaves text mode/the tool, then editing |
@@ -207,11 +208,13 @@ Tray icon → right-click (macOS: menu bar icon → click) → **Settings**
   right after selecting, without "Edit".
 - **Sensitive data:** what "Cover sensitive data" looks for (email addresses, phone numbers, IBANs, credit card
   numbers, passwords and keys, each on its own), how it covers (black bar, pixelate, blur) and whether it covers
-  automatically right after selecting.
+  automatically right after selecting. Add your own patterns as regular expressions with a name, e.g.
+  `KD-\d{6}` for customer numbers; each can be switched on and off.
 
 <p align="center"><img src="docs/images/settings-toolbar-en.png" width="620" alt="Customize the toolbar via drag and drop"></p>
 
-Version and licenses: same menu → **About Snippy**.
+Version and licenses: same menu → **About Snippy**. If something goes wrong, **Open log folder** in the same menu
+shows `snippy.log` with errors and warnings (never image content or recognized text).
 
 Settings are stored in `%APPDATA%\Snippy\settings.json` (macOS: `~/Library/Application Support/Snippy/settings.json`)
 and are kept across updates.
