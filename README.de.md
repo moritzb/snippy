@@ -142,8 +142,10 @@ Texterkennung; bei deutschem oder englischem Windows ist das normalerweise schon
    Bildschirmaufnahme* erlauben, dann Snippy über das Menüleisten-Symbol beenden und neu öffnen.
 
 > [!NOTE]
-> Nach einem Update erkennt macOS die unsignierte App nicht mehr als die erlaubte. Zeigt die Aufnahme nur den
-> Schreibtisch-Hintergrund, Snippy in der Liste *Bildschirmaufnahme* mit „–“ entfernen und neu erlauben.
+> Nach einem Update erkennt macOS die unsignierte App möglicherweise nicht mehr als die erlaubte. Zeigt die Aufnahme nur den
+> Schreibtisch-Hintergrund, obwohl Snippy erlaubt ist, hilft Aus- und Einschalten nicht: Snippy in der Liste
+> *Bildschirmaufnahme* auswählen, mit „–“ entfernen, Snippy beenden und neu öffnen und das Recht erneut erteilen,
+> wenn macOS fragt.
 
 Deinstallieren: Snippy aus *Programme* in den Papierkorb ziehen.
 
@@ -164,7 +166,8 @@ Deinstallieren: Snippy aus *Programme* in den Papierkorb ziehen.
 | Ziehen | Bereich auswählen, danach Anfasser zum Ändern und Verschieben |
 | <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> / mit <kbd>Shift</kbd> | Auswahl 1 px verschieben / Größe ändern |
 | <kbd>Enter</kbd>, <kbd>Strg</kbd>+<kbd>C</kbd>, Doppelklick | kopieren |
-| <kbd>Strg</kbd>+<kbd>S</kbd> | speichern |
+| <kbd>Strg</kbd>+<kbd>S</kbd> | in den Speicherordner speichern |
+| <kbd>Strg</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | speichern unter: Ordner, Name und Format wählen |
 | <kbd>F3</kbd> | anheften |
 | „Bearbeiten“ (Stift-Symbol) | blendet Werkzeuge und Rückgängig/Wiederholen ein |
 | Werkzeug in der Leiste | in der Auswahl zeichnen; erneut klicken wählt es ab |
@@ -189,7 +192,7 @@ Deinstallieren: Snippy aus *Programme* in den Papierkorb ziehen.
 | Mausrad | zoomen |
 | <kbd>Strg</kbd>+Mausrad | Deckkraft (20–100 %) |
 | Ziehen | verschieben |
-| Rechtsklick | Bearbeiten, Kopieren, Speichern, Schatten an/aus, Originalgröße, Deckkraft, Schließen |
+| Rechtsklick | Bearbeiten, Kopieren, Speichern, Speichern unter, Schatten an/aus, Originalgröße, Deckkraft, Schließen |
 | Doppelklick / <kbd>Esc</kbd> | schließen |
 | Rechtsklick → Bearbeiten | dieselbe Leiste wie bei der Aufnahme, gleich aufgeklappt; Zeichnungen aus der Aufnahme bleiben bearbeitbar |
 | Beim Bearbeiten | <kbd>Strg</kbd>+<kbd>C</kbd> kopiert Bild bzw. markierten Text (das Bild bleibt offen); <kbd>Esc</kbd> beendet erst Textmodus/Werkzeug, dann das Bearbeiten |
@@ -210,11 +213,13 @@ Tray-Icon → Rechtsklick (macOS: Menüleisten-Symbol → Klick) → **Einstellu
   die Werkzeuge gleich nach dem Markieren, ohne „Bearbeiten“.
 - **Sensibles:** wonach „Sensibles abdecken“ sucht (E-Mail-Adressen, Telefonnummern, IBANs, Kreditkartennummern,
   Passwörter und Schlüssel, jeweils einzeln), womit abgedeckt wird (schwarzer Balken, Verpixeln, Weichzeichnen) und ob
-  gleich nach dem Markieren automatisch abgedeckt wird.
+  gleich nach dem Markieren automatisch abgedeckt wird. Dazu eigene Muster als reguläre Ausdrücke mit Namen, z. B.
+  `KD-\d{6}` für Kundennummern; jedes lässt sich einzeln ein- und ausschalten.
 
 <p align="center"><img src="docs/images/settings-toolbar.png" width="620" alt="Werkzeugleiste anpassen per Drag & Drop"></p>
 
-Version und Lizenzen: im selben Menü → **Über Snippy**.
+Version und Lizenzen: im selben Menü → **Über Snippy**. Wenn etwas nicht klappt, zeigt **Log-Ordner öffnen** im
+selben Menü die Datei `snippy.log` mit Fehlern und Warnungen (nie Bildinhalte oder erkannten Text).
 
 Die Einstellungen liegen in `%APPDATA%\Snippy\settings.json` (macOS:
 `~/Library/Application Support/Snippy/settings.json`) und bleiben bei Updates erhalten.

@@ -1,17 +1,20 @@
 """Sensibles abdecken, Spotlight, Deckkraft angehefteter Bilder, ausgeklappte Leiste, Version, Migration."""
 
+import logging
+import sys
 import tomllib
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QGuiApplication, QImage, QMouseEvent, QPainter, QPixmap, QWheelEvent
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt, qInstallMessageHandler
+from PySide6.QtGui import QColor, QGuiApplication, QImage, QKeyEvent, QMouseEvent, QPainter, QPixmap, QWheelEvent
 
-from snippy import about, annotations, ocr, redact, settings, windows
+from snippy import about, annotations, log, ocr, redact, settings, windows
 from snippy.annotations import Shape
 from snippy.app import tray_icon
 from snippy.capture import Overlay
+from snippy.editing import is_save_as
 from snippy.pin import MIN_OPACITY, PinWindow
 from snippy.toolbar import Toolbar
 
@@ -57,6 +60,19 @@ def test_finds_sensitive_data(line, expected):
 ])
 def test_ignores_ordinary_text(line):
     assert covered([line]) == []
+
+
+def test_custom_patterns_cover_like_built_in_ones():
+    all_words = words("Kunde KD-123456 ruft an", "Rückruf bei kd-999999")
+    custom = redact.custom_patterns([{"name": "Kunde", "pattern": r"KD-\d{6}", "enabled": True},
+                                     {"name": "aus", "pattern": "ruft", "enabled": False}])
+    rects = redact.find(all_words, (), custom)
+    assert [[w.text for w in all_words if rect.contains(w.rect)] for rect in rects] == [["KD-123456"]]
+
+
+def test_custom_pattern_that_matches_empty_text_covers_nothing():
+    assert redact.find(words("nur Text"), (), redact.custom_patterns([{"name": "x", "pattern": "a*",
+                                                                       "enabled": True}])) == []
 
 
 def test_only_chosen_categories():
@@ -174,6 +190,43 @@ def test_menu_bar_icon_is_one_color_with_cut_out_corners(qapp):
     assert not tray_icon(64).isMask(), "Windows und App-Icon bleiben blau"
 
 
+@pytest.mark.parametrize("modifiers, expected", [(Qt.ControlModifier | Qt.ShiftModifier, True),
+                                                 (Qt.ControlModifier, False), (Qt.ShiftModifier, False)])
+def test_save_as_shortcut(modifiers, expected):
+    assert is_save_as(QKeyEvent(QEvent.KeyPress, Qt.Key_S, modifiers)) is expected
+
+
+def test_log_has_start_line_and_unhandled_errors(qapp, tmp_path, monkeypatch):
+    monkeypatch.setattr(log, "LOG_DIR", tmp_path)
+    monkeypatch.setattr(log, "LOG_FILE", tmp_path / "snippy.log")
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)  # nach dem Test wieder der alte
+    root = logging.getLogger()
+    monkeypatch.setattr(root, "handlers", list(root.handlers))
+    monkeypatch.setattr(root, "level", root.level)
+    try:
+        log.setup("1.2.3")
+        try:
+            raise ValueError("kaputt")
+        except ValueError as e:
+            sys.excepthook(type(e), e, e.__traceback__)
+    finally:
+        qInstallMessageHandler(None)
+        for handler in root.handlers:
+            handler.close()
+    text = (tmp_path / "snippy.log").read_text(encoding="utf-8")
+    assert "Snippy 1.2.3" in text and "Bildschirme:" in text
+    assert "Unbehandelter Fehler" in text and "ValueError: kaputt" in text
+
+
+def test_ocr_warm_up_runs_in_background_with_text(qapp, monkeypatch):
+    seen = []
+    monkeypatch.setattr(ocr, "recognize", lambda image: seen.append(image) or [])
+    ocr.warm_up().join(5)
+    image = seen[0]
+    assert any(image.pixelColor(x, y).lightness() < 128 for x in range(0, image.width(), 2)
+               for y in range(0, image.height(), 2)), "Bild enthält Text"
+
+
 def wheel(window, steps: int, modifiers=Qt.NoModifier):
     pos = QPointF(10, 10)
     window.wheelEvent(QWheelEvent(pos, pos, QPoint(), QPoint(0, 120 * steps), Qt.NoButton, modifiers,
@@ -203,10 +256,10 @@ def test_settings_from_0_1_get_new_buttons_once(tmp_path, monkeypatch):
     file.write_text('{"tools": ["rect", "blur", "eraser"], "actions": ["ocr", "copy"]}', encoding="utf-8")
     loaded = settings.load()
     assert loaded["tools"] == ["rect", "blur", "spotlight", "eraser"]
-    assert loaded["actions"] == ["ocr", "redact", "copy"]
+    assert loaded["actions"] == ["ocr", "redact", "save_as", "copy"]
     loaded["actions"].remove("redact")  # danach selbst entfernt: bleibt weg
     settings.save(loaded)
-    assert settings.load()["actions"] == ["ocr", "copy"]
+    assert settings.load()["actions"] == ["ocr", "save_as", "copy"]
 
 
 def test_about_shows_project_version():

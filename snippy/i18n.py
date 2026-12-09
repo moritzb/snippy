@@ -135,9 +135,11 @@ EN = {
     "Schwarzer Balken": "Black bar",
     "Nach dem Markieren automatisch abdecken": "Cover automatically after selecting",
     "Abdeckungen sind normale Zeichnungen: verschieben, löschen und rückgängig machen wie gewohnt. "
-    "Die Erkennung kann etwas übersehen, deshalb vor dem Teilen kurz prüfen.":
+    "Die Erkennung kann etwas übersehen, deshalb vor dem Teilen kurz prüfen. Eigene Muster suchen zeilenweise im "
+    "erkannten Text und unterscheiden Groß- und Kleinschreibung; (?i) am Anfang schaltet das ab.":
         "Covers are normal drawings: move, delete and undo them as usual. Recognition can miss something, "
-        "so take a quick look before sharing.",
+        "so take a quick look before sharing. Custom patterns search the recognized text line by line and are "
+        "case-sensitive; start with (?i) to ignore case.",
     "Abgedeckt: {count}": "Covered: {count}",
     "Schon alles abgedeckt": "Everything is already covered",
     "Nichts Sensibles gefunden": "No sensitive data found",
@@ -204,6 +206,23 @@ EN = {
     "(macOS verrät nicht, welches). Bitte eine andere wählen.":
         "Only {mods} arrived, no key with it. The combination is probably already taken by another app (macOS does "
         "not say which). Please choose another one.",
+    # Logging, Speichern unter
+    "Log-Ordner öffnen": "Open log folder",
+    "Speichern unter …": "Save as …",
+    "Speichern unter": "Save as",
+    "Speichern unter … (Strg+Shift+S)": "Save as … (Ctrl+Shift+S)",
+    # Eigene Muster bei Sensibles
+    r"Eigene Muster (reguläre Ausdrücke, z. B. KD-\d+ für Kundennummern):":
+        r"Custom patterns (regular expressions, e.g. KD-\d+ for customer numbers):",
+    "Name": "Name",
+    "Regulärer Ausdruck": "Regular expression",
+    "Hinzufügen": "Add",
+    "Entfernen": "Remove",
+    "Eigenes Muster": "Custom pattern",
+    "Name fehlt": "name is missing",
+    "Ausdruck fehlt": "expression is missing",
+    "ungültiger Ausdruck ({error})": "invalid expression ({error})",
+    "Eigenes Muster in Zeile {row}: {problem}": "Custom pattern in row {row}: {problem}",
 }
 
 set_language("auto")  # bis die Einstellungen gelesen sind, z. B. für deren Fehlermeldung

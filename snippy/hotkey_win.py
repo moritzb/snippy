@@ -9,6 +9,7 @@ from ctypes import wintypes
 from PySide6.QtCore import QAbstractNativeEventFilter, QCoreApplication, QTimer
 
 from .hotkey import ComboTracker, parse_hotkey
+from .log import log
 
 MOD_NOREPEAT = 0x4000
 WM_HOTKEY = 0x0312
@@ -136,6 +137,7 @@ class KeyRecorder:
             if self._tracker.result is not None and not self._tracker.held:
                 QTimer.singleShot(0, self.stop)  # erst wenn alles losgelassen ist, sonst landen Reste bei Programmen
         except Exception:  # noqa: BLE001 - im Hook nie hängen bleiben, lieber die Aufnahme beenden
+            log.exception("Tastenaufnahme abgebrochen")
             QTimer.singleShot(0, self.cancel)
             return _user32.CallNextHookEx(None, n_code, w_param, l_param)
         return 1  # Taste schlucken

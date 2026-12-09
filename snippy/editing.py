@@ -4,7 +4,7 @@ Mixin für ein QWidget. Gerechnet wird in Bildkoordinaten (logische Pixel). Der 
   image, dpr          Rohbild ohne Zeichnungen (echte Pixel) und echte Pixel pro logischem Pixel
   drag, drag_start    laufende Mausaktion und ihr Startpunkt (in Bildkoordinaten)
   edit_area()         Bereich, in dem gezeichnet und Text erkannt wird
-  run_action(name)    Toolbar-Aktionen außer Rückgängig/Wiederholen ("copy", "save", "pin", "close")
+  run_action(name)    Toolbar-Aktionen außer Rückgängig/Wiederholen ("copy", "save", "save_as", "pin", "close")
   _place_toolbar()    Toolbar neu ausrichten (die Optionszeile ändert ihre Höhe)
 Hosts mit Zoom oder Rand setzen zoom und margin, damit das Textfeld an der richtigen Stelle sitzt.
 """
@@ -20,7 +20,13 @@ from PySide6.QtWidgets import QApplication, QFrame, QPlainTextEdit, QToolButton,
 from . import annotations, geometry, ocr, redact, style
 from .annotations import Shape
 from .i18n import t
+from .log import log
 from .toolbar import Toolbar
+
+
+def is_save_as(event) -> bool:
+    """Strg+Shift+S (Mac: Cmd+Shift+S; Qt meldet Cmd dort als Control). QKeySequence.SaveAs ist unter Windows leer."""
+    return event.key() == Qt.Key_S and event.modifiers() == Qt.ControlModifier | Qt.ShiftModifier
 
 
 @lru_cache(maxsize=64)
@@ -253,6 +259,7 @@ class Editing:
         try:
             words = ocr.recognize(raw)
         except (OSError, RuntimeError) as e:  # WinRT-Fehler kommen als OSError
+            log.warning("Texterkennung fehlgeschlagen", exc_info=True)
             return [], t("Texterkennung fehlgeschlagen: {error}").format(error=e)
         finally:
             QApplication.restoreOverrideCursor()
@@ -287,11 +294,12 @@ class Editing:
         self.exit_text_mode()
         self.toolbar.clear_tool()
         button = self.toolbar.findChild(QToolButton, "redact")
-        if not redact.Options.categories:
+        if not redact.Options.categories and not redact.Options.custom:
             self._hint(button, t("Nichts zum Abdecken ausgewählt (Einstellungen → Sensibles)"))
             return
         words, problem = self._recognize()
-        covers = [redact.cover(rect, redact.Options.style) for rect in redact.find(words, redact.Options.categories)]
+        found = redact.find(words, redact.Options.categories, redact.Options.custom)
+        covers = [redact.cover(rect, redact.Options.style) for rect in found]
         new = [c for c in covers if not any(s.kind == c.kind and s.points == c.points for s in self.shapes)]
         if new:
             self._commit([*self.shapes, *new])

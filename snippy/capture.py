@@ -7,7 +7,7 @@ from PySide6.QtGui import QCursor, QGuiApplication, QKeySequence, QPainter, QPai
 from PySide6.QtWidgets import QWidget
 
 from . import geometry, magnifier, redact, style, windows
-from .editing import Editing
+from .editing import Editing, is_save_as
 from .toolbar import Toolbar
 
 if sys.platform == "darwin":
@@ -56,8 +56,8 @@ class CaptureSession:
         try:
             if action == "copy":
                 self._on_copy(pixmap)
-            elif action == "save":
-                self._on_save(pixmap)
+            elif action in ("save", "save_as"):
+                self._on_save(pixmap, ask=action == "save_as")  # Dialog erst nach dem Schließen der Overlays
             elif action == "pin":
                 self._on_pin(pixmap, global_pos, shapes)
         finally:
@@ -333,6 +333,8 @@ class Overlay(Editing, QWidget):
             self.session.finish()
         elif key in (Qt.Key_Return, Qt.Key_Enter) or event.matches(QKeySequence.Copy):
             self.finish("copy")
+        elif is_save_as(event):
+            self.finish("save_as")
         elif event.matches(QKeySequence.Save):
             self.finish("save")
         elif key == Qt.Key_F3:
