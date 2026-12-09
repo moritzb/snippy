@@ -19,13 +19,19 @@ from PySide6.QtWidgets import (
 )
 
 from . import hotkey, redact
+from .hotkey import MAC
 from .i18n import LANGUAGES, t
 from .settings import FORMATS
 from .toolbar_editor import ToolbarEditor
 
 NOTE_COLORS = {"error": "#C42B1C", "warning": "#B36B00"}
-UNSUPPORTED = ("Diese Taste geht nicht als Hotkey. Möglich: A–Z, 0–9, F1–F24, Druck, Leertaste, Pause, Einfg, "
-               "jeweils auch mit Strg, Alt, Shift, Win.")
+UNSUPPORTED_WIN = ("Diese Taste geht nicht als Hotkey. Möglich: A–Z, 0–9, F1–F24, Druck, Leertaste, Pause, Einfg, "
+                   "jeweils auch mit Strg, Alt, Shift, Win.")
+UNSUPPORTED_MAC = ("Diese Taste geht nicht als Hotkey. Möglich: A–Z, 0–9, F1–F20, Leertaste, "
+                   "jeweils auch mit Strg, Option, Shift, Cmd.")
+UNSUPPORTED = UNSUPPORTED_MAC if MAC else UNSUPPORTED_WIN
+SWALLOWED = ("Es kamen nur {mods} an, keine Taste dazu. Die Kombination ist vermutlich schon von einem anderen "
+             "Programm belegt (macOS verrät nicht, welches). Bitte eine andere wählen.")
 
 
 class HotkeyField(QWidget):
@@ -60,6 +66,10 @@ class HotkeyField(QWidget):
         self.button.setText(t("Tastenkombination drücken …  (Esc: abbrechen)"))
 
     def _recorded(self, modifiers, vk):
+        if modifiers is not None and vk is None:  # nur am Mac: Zusatztasten ohne Taste
+            self._show_text()
+            self._show_note(("error", t(SWALLOWED).format(mods=hotkey.modifier_text(modifiers))))
+            return
         text = hotkey.hotkey_text(modifiers, vk) if modifiers is not None else None
         if text is not None:
             self.set_text(text)
@@ -116,9 +126,11 @@ class SettingsWindow(QDialog):
         self.hotkey.button.clicked.connect(self.quick_hotkey.recorder.cancel)
         self.quick_hotkey.button.clicked.connect(self.hotkey.recorder.cancel)
         self.pin_shadow = QCheckBox(t("Schatten bei angehefteten Bildern"), checked=settings["pin_shadow"])
-        self.autostart = QCheckBox(t("Mit Windows starten"), checked=autostart)
+        self.autostart = QCheckBox(t("Bei der Anmeldung starten") if MAC else t("Mit Windows starten"),
+                                  checked=autostart)
         self.language = QComboBox()
-        self.language.addItems([t("Automatisch (Windows-Sprache)"), "Deutsch", "English"])  # wie LANGUAGES
+        automatic = t("Automatisch (Systemsprache)") if MAC else t("Automatisch (Windows-Sprache)")
+        self.language.addItems([automatic, "Deutsch", "English"])  # wie LANGUAGES
         self.language.setCurrentIndex(LANGUAGES.index(settings["language"]))
         general = _form((t("Hotkey für Aufnahme"), self.hotkey),
                         (t("Hotkey für Schnellkopie\n(markieren = sofort kopiert)"), self.quick_hotkey),

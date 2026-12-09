@@ -7,13 +7,15 @@
 [English](README.md) · **Deutsch**
 
 **Markieren. Zeichnen. Anheften.**<br>
-Das schlanke Screenshot-Tool für Windows. Alles läuft lokal, nichts wird hochgeladen.
+Das schlanke Screenshot-Tool für Windows und macOS. Alles läuft lokal, nichts wird hochgeladen.
 
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1A9FFF?style=flat-square)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B%20%C2%B7%20Apple%20Silicon-1A9FFF?style=flat-square)
 ![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-34C759?style=flat-square)
 ![Offline](https://img.shields.io/badge/100%25-offline-AF52DE?style=flat-square)
 
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-f%C3%BCr%20Windows-1A9FFF?style=for-the-badge" alt="Download für Windows"></a>
+<a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-f%C3%BCr%20macOS-1A9FFF?style=for-the-badge" alt="Download für macOS"></a>
 
 <br>
 
@@ -21,10 +23,19 @@ Das schlanke Screenshot-Tool für Windows. Alles läuft lokal, nichts wird hochg
 
 </div>
 
+> [!IMPORTANT]
+> **Snippy ist noch nicht signiert**, deshalb warnen beide Systeme beim ersten Öffnen. Das ist erwartet:
+> - **Windows:** SmartScreen → „Weitere Informationen“ → „Trotzdem ausführen“.
+> - **macOS:** Snippy einmal öffnen, dann *Systemeinstellungen → Datenschutz & Sicherheit* → „Dennoch öffnen“.
+>   Snippy braucht außerdem das Recht *Bildschirmaufnahme*, und macOS fragt danach nach jedem Update neu.
+>
+> Details unter [Installation](#installation).
+
 ## So einfach geht's
 
-<kbd>F10</kbd> drücken → Bereich aufziehen oder Fenster anklicken → <kbd>Enter</kbd> kopiert, <kbd>Strg</kbd>+<kbd>S</kbd>
-speichert, <kbd>F3</kbd> heftet das Bild an.
+<kbd>F10</kbd> drücken (macOS: <kbd>⌘</kbd><kbd>⇧</kbd><kbd>2</kbd>) → Bereich aufziehen oder Fenster anklicken →
+<kbd>Enter</kbd> kopiert, <kbd>Strg</kbd>+<kbd>S</kbd> speichert, <kbd>F3</kbd> heftet das Bild an.
+Am Mac steht überall <kbd>⌘</kbd> statt <kbd>Strg</kbd>.
 
 ## Funktionen
 
@@ -33,8 +44,8 @@ speichert, <kbd>F3</kbd> heftet das Bild an.
 <td width="33%" valign="top">
 
 ### 🎯 Präzise Aufnahme
-Über alle Monitore, auch bei unterschiedlicher Skalierung. Fenster und Elemente darin werden automatisch erkannt,
-das Mausrad wechselt zu kleineren Elementen.
+Über alle Monitore, auch bei unterschiedlicher Skalierung. Fenster werden automatisch erkannt, unter Windows auch
+Elemente darin; das Mausrad wechselt dort zu kleineren Elementen.
 
 </td>
 <td width="33%" valign="top">
@@ -58,7 +69,7 @@ sich weiter bemalen.
 
 ### 🔤 Texterkennung
 Text im Bild markieren und als Text kopieren. Ein Klick deckt auch Sensibles wie E-Mail-Adressen, IBANs und
-generierte Passwörter ab. Mit der eingebauten Windows-Texterkennung, offline.
+generierte Passwörter ab. Mit der Texterkennung des Systems (Windows-OCR, Apple Vision), offline.
 
 </td>
 <td valign="top">
@@ -91,7 +102,7 @@ Werkzeugleiste per Drag & Drop zusammenstellen, Hotkeys frei wählen. Oberfläch
 <td valign="top">
 
 ### 🔒 Privat
-Keine Konten, keine Cloud, keine Telemetrie. Speichern als PNG oder JPG, Autostart mit Windows.
+Keine Konten, keine Cloud, keine Telemetrie. Speichern als PNG oder JPG, auf Wunsch Start bei der Anmeldung.
 
 </td>
 </tr>
@@ -107,16 +118,36 @@ Keine Konten, keine Cloud, keine Telemetrie. Speichern als PNG oder JPG, Autosta
 
 ## Installation
 
+### Windows
+
 1. **`Snippy-Setup-<Version>.exe`** von der [Releases-Seite](../../releases/latest) herunterladen und starten.
    Snippy installiert sich ohne Adminrechte für den aktuellen Benutzer und erscheint im Startmenü.
-2. Snippy läuft im Infobereich der Taskleiste. Aufnahme mit <kbd>F10</kbd> oder per Linksklick aufs Tray-Icon.
+2. Die Setup-Datei ist nicht signiert, deshalb warnt Windows SmartScreen beim ersten Start:
+   „Weitere Informationen“ → „Trotzdem ausführen“.
+3. Snippy läuft im Infobereich der Taskleiste. Aufnahme mit <kbd>F10</kbd> oder per Linksklick aufs Tray-Icon.
 
-> [!NOTE]
-> Die Setup-Datei ist nicht signiert, deshalb warnt Windows SmartScreen beim ersten Start:
-> „Weitere Informationen“ → „Trotzdem ausführen“. Deinstallieren geht über *Einstellungen → Apps*.
+Deinstallieren geht über *Einstellungen → Apps*.
 
 **Voraussetzung:** Windows 10 oder 11 (64 Bit). Für die Texterkennung braucht Windows ein Sprachpaket mit
 Texterkennung; bei deutschem oder englischem Windows ist das normalerweise schon installiert.
+
+### macOS
+
+1. **`Snippy-<Version>-macOS.dmg`** von der [Releases-Seite](../../releases/latest) herunterladen, öffnen und Snippy
+   in *Programme* ziehen.
+2. Snippy öffnen. Weil die App nicht signiert ist, blockiert macOS den ersten Start. Unter
+   *Systemeinstellungen → Datenschutz & Sicherheit* beim Hinweis zu Snippy auf „Dennoch öffnen“ klicken und bestätigen.
+3. Snippy läuft in der Menüleiste, nicht im Dock. Bei der ersten Aufnahme mit <kbd>⌘</kbd><kbd>⇧</kbd><kbd>2</kbd>
+   fragt macOS nach dem Recht *Bildschirmaufnahme*. Snippy unter *Systemeinstellungen → Datenschutz & Sicherheit →
+   Bildschirmaufnahme* erlauben, dann Snippy über das Menüleisten-Symbol beenden und neu öffnen.
+
+> [!NOTE]
+> Nach einem Update erkennt macOS die unsignierte App nicht mehr als die erlaubte. Zeigt die Aufnahme nur den
+> Schreibtisch-Hintergrund, Snippy in der Liste *Bildschirmaufnahme* mit „–“ entfernen und neu erlauben.
+
+Deinstallieren: Snippy aus *Programme* in den Papierkorb ziehen.
+
+**Voraussetzung:** macOS 14 Sonoma oder neuer auf einem Mac mit Apple Silicon (M1 oder neuer).
 
 ## Bedienung
 
@@ -167,13 +198,13 @@ Texterkennung; bei deutschem oder englischem Windows ist das normalerweise schon
 
 ## Einstellungen
 
-Tray-Icon → Rechtsklick → **Einstellungen**
+Tray-Icon → Rechtsklick (macOS: Menüleisten-Symbol → Klick) → **Einstellungen**
 
 - **Allgemein:** Hotkeys für Aufnahme und Schnellkopie. Feld anklicken und die Kombination drücken; ist sie schon
   belegt, steht darunter, wofür. × schaltet einen Hotkey ab, z. B. wenn man nur die Schnellkopie will; das Tray-Icon
-  geht immer. Außerdem die Sprache (automatisch wie Windows, oder Deutsch/Englisch), Schatten bei
-  angehefteten Bildern und „Mit Windows starten“.
-- **Speichern:** Ordner (Standard `Bilder\Snippy`) und Format (PNG/JPG).
+  geht immer. Außerdem die Sprache (automatisch wie das System, oder Deutsch/Englisch), Schatten bei
+  angehefteten Bildern und „Mit Windows starten“ (macOS: „Bei der Anmeldung starten“).
+- **Speichern:** Ordner (Standard `Bilder/Snippy`) und Format (PNG/JPG).
 - **Leiste:** Elemente per Drag & Drop hinzufügen, entfernen und anordnen; ein Platzhalter zeigt, wo sie landen.
   Rückgängig/Wiederholen sind immer dabei, Tastenkürzel funktionieren auch ohne Schaltfläche. Auf Wunsch erscheinen
   die Werkzeuge gleich nach dem Markieren, ohne „Bearbeiten“.
@@ -183,9 +214,10 @@ Tray-Icon → Rechtsklick → **Einstellungen**
 
 <p align="center"><img src="docs/images/settings-toolbar.png" width="620" alt="Werkzeugleiste anpassen per Drag & Drop"></p>
 
-Version und Lizenzen: Tray-Icon → Rechtsklick → **Über Snippy**.
+Version und Lizenzen: im selben Menü → **Über Snippy**.
 
-Die Einstellungen liegen in `%APPDATA%\Snippy\settings.json` und bleiben bei Updates erhalten.
+Die Einstellungen liegen in `%APPDATA%\Snippy\settings.json` (macOS:
+`~/Library/Application Support/Snippy/settings.json`) und bleiben bei Updates erhalten.
 
 ## Lizenz
 

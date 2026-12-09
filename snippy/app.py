@@ -17,22 +17,30 @@ from .pin import PinWindow
 from .settings_window import SettingsWindow
 from .toolbar import Toolbar
 
+if sys.platform == "darwin":
+    from . import macos
 
-def tray_icon(size: int = 64) -> QIcon:
+
+def tray_icon(size: int = 64, template: bool = False) -> QIcon:
+    """template: einfarbig für die Mac-Menüleiste, Ecken durchsichtig; macOS färbt es passend zu hell/dunkel ein."""
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.transparent)
     p = QPainter(pixmap)
     p.setRenderHint(QPainter.Antialiasing)
     p.scale(size / 64, size / 64)  # gezeichnet in 64er-Koordinaten
     p.setPen(Qt.NoPen)
-    p.setBrush(style.ACCENT)
+    p.setBrush(Qt.black if template else style.ACCENT)
     p.drawRoundedRect(QRectF(2, 2, 60, 60), 14, 14)
+    if template:
+        p.setCompositionMode(QPainter.CompositionMode_DestinationOut)  # Ecken ausstanzen statt weiß malen
     p.setPen(QPen(Qt.white, 6, Qt.SolidLine, Qt.RoundCap))
     for x, y, dx, dy in ((16, 16, 1, 1), (48, 16, -1, 1), (16, 48, 1, -1), (48, 48, -1, -1)):
         p.drawLine(x, y, x + 12 * dx, y)  # Auswahl-Ecken
         p.drawLine(x, y, x, y + 12 * dy)
     p.end()
-    return QIcon(pixmap)
+    icon = QIcon(pixmap)
+    icon.setIsMask(template)  # am Mac ein „Template“-Bild wie die Systemsymbole
+    return icon
 
 
 def register_hotkeys(app, values: dict) -> str | None:
@@ -61,7 +69,7 @@ class SnippyApp:
         self.settings_window: SettingsWindow | None = None
         self.about_window: QMessageBox | None = None
 
-        self.tray = QSystemTrayIcon(tray_icon(), qt_app)
+        self.tray = QSystemTrayIcon(tray_icon(template=sys.platform == "darwin"), qt_app)
         self.tray.setToolTip("Snippy")
         self.tray.activated.connect(self._tray_clicked)
         self.tray.show()
@@ -108,10 +116,15 @@ class SnippyApp:
         self.tray.showMessage("Snippy", text, icon, 4000)
 
     def _tray_clicked(self, reason):
-        if reason == QSystemTrayIcon.Trigger:
+        # Mac: ein Klick öffnet dort immer das Menü; zusätzlich aufnehmen hieße Overlay unter offenem Menü
+        if reason == QSystemTrayIcon.Trigger and sys.platform != "darwin":
             self.capture()
 
     def capture(self, quick: bool = False):
+        if sys.platform == "darwin" and not macos.screen_capture_allowed():
+            self.notify(t("Bitte Snippy unter Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme "
+                          "erlauben und Snippy neu starten."), error=True)
+            return
         if self.session is None:
             self.session = CaptureSession(output.copy_to_clipboard, self.save, self.pin, self._session_done, quick)
 
@@ -207,6 +220,8 @@ def main():
     qt_app = QApplication(sys.argv)
     qt_app.setApplicationName("Snippy")
     qt_app.setQuitOnLastWindowClosed(False)
+    if sys.platform == "darwin":
+        macos.hide_dock_icon()
     _app = SnippyApp(qt_app)  # Referenz halten, sonst räumt Python Tray und Hotkey weg
     sys.exit(qt_app.exec())
 

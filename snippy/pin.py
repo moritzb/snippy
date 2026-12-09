@@ -24,6 +24,7 @@ class PinWindow(Editing, QWidget):
     def __init__(self, pixmap: QPixmap, top_left: QPoint, on_copy, on_save, shadow: bool = True, shapes=()):
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
         self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setAttribute(Qt.WA_MacAlwaysShowToolWindow)  # Mac: sonst weg, wenn Snippy nicht vorn ist
         self.setAttribute(Qt.WA_TranslucentBackground)  # Schattenrand durchsichtig
         self.pixmap, self._on_copy, self._on_save = pixmap, on_copy, on_save  # pixmap: ohne Zeichnungen
         self.image, self.dpr = pixmap.toImage(), pixmap.devicePixelRatio()
@@ -42,6 +43,7 @@ class PinWindow(Editing, QWidget):
         toolbar = Toolbar(self)
         toolbar.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
                                | Qt.WindowDoesNotAcceptFocus)
+        toolbar.setAttribute(Qt.WA_MacAlwaysShowToolWindow)
         toolbar.hide_action("pin")
         toolbar.expand()  # „Bearbeiten“ ist hier schon gewählt
         toolbar.findChild(QToolButton, "close").setToolTip(t("Bearbeiten beenden (Esc)"))

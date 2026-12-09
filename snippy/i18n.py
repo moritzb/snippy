@@ -91,6 +91,8 @@ EN = {
     "Hotkey für Schnellkopie\n(markieren = sofort kopiert)": "Quick copy hotkey\n(select = copied instantly)",
     "Schatten bei angehefteten Bildern": "Shadow on pinned images",
     "Mit Windows starten": "Start with Windows",
+    "Bei der Anmeldung starten": "Start at login",
+    "Automatisch (Systemsprache)": "Automatic (system language)",
     "Speicherordner": "Save folder",
     "Ordner wählen": "Choose folder",
     "Dateiformat": "File format",
@@ -143,8 +145,8 @@ EN = {
         "Nothing selected to cover (Settings → Sensitive data)",
     # Über Snippy
     "Über Snippy": "About Snippy",
-    "Schlankes Screenshot-Tool für Windows: markieren, beschriften, anheften, Text erkennen.":
-        "Lightweight screenshot tool for Windows: select, annotate, pin, recognize text.",
+    "Schlankes Screenshot-Tool: markieren, beschriften, anheften, Text erkennen.":
+        "Lightweight screenshot tool: select, annotate, pin, recognize text.",
     "MIT-Lizenz": "MIT License",
     "Mit Qt für Python (PySide6 {version}, LGPLv3)": "Built with Qt for Python (PySide6 {version}, LGPLv3)",
     # Hotkeys: Tastennamen
@@ -161,6 +163,8 @@ EN = {
         "{text} is already taken by Windows or another program (Windows does not say which).",
     "Achtung: {text} ist normalerweise „{known}“. Snippy fängt die Kombination dann überall ab.":
         "Note: {text} is normally “{known}”. Snippy will then intercept this combination everywhere.",
+    "Achtung: Solange Snippy läuft, lässt sich {text} dann nirgends mehr tippen.":
+        "Note: while Snippy is running, {text} can then no longer be typed anywhere.",
     # Hotkeys: bekannte Belegungen
     "Einfügen": "Paste",
     "Ausschneiden": "Cut",
@@ -183,6 +187,23 @@ EN = {
     "Windows: Foto des aktiven Fensters": "Windows: screenshot of the active window",
     "Windows: Bildschirmfoto speichern": "Windows: save screenshot",
     "Windows: Snipping Tool": "Windows: Snipping Tool",
+    "Programm beenden": "Quit app",
+    "Programm ausblenden": "Hide app",
+    "Fenster minimieren": "Minimize window",
+    "macOS: Spotlight-Suche": "macOS: Spotlight search",
+    "macOS: Bildschirmfoto": "macOS: screenshot",
+    "macOS: Bildschirmfoto eines Bereichs": "macOS: screenshot of an area",
+    "macOS: Bildschirmfoto-Werkzeuge": "macOS: screenshot tools",
+    # macOS
+    "Bitte Snippy unter Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme erlauben und Snippy neu "
+    "starten.": "Please allow Snippy under System Settings → Privacy & Security → Screen Recording, then restart Snippy.",
+    "Diese Taste geht nicht als Hotkey. Möglich: A–Z, 0–9, F1–F20, Leertaste, jeweils auch mit Strg, Option, Shift, "
+    "Cmd.": "This key cannot be used as a hotkey. Possible: A–Z, 0–9, F1–F20, Space, each also with Ctrl, Option, "
+            "Shift, Cmd.",
+    "Es kamen nur {mods} an, keine Taste dazu. Die Kombination ist vermutlich schon von einem anderen Programm belegt "
+    "(macOS verrät nicht, welches). Bitte eine andere wählen.":
+        "Only {mods} arrived, no key with it. The combination is probably already taken by another app (macOS does "
+        "not say which). Please choose another one.",
 }
 
 set_language("auto")  # bis die Einstellungen gelesen sind, z. B. für deren Fehlermeldung

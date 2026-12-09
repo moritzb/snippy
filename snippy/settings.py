@@ -1,7 +1,8 @@
-"""Einstellungen aus %APPDATA%\\Snippy\\settings.json, mit Standardwerten."""
+"""Einstellungen aus %APPDATA%\\Snippy\\settings.json (Mac: ~/Library/Application Support/Snippy), mit Standardwerten."""
 
 import json
 import os
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import QStandardPaths
@@ -11,7 +12,9 @@ from . import annotations, redact
 from .i18n import LANGUAGES, t
 from .toolbar import ACTIONS, HISTORY_TIPS
 
-SETTINGS_FILE = Path(os.environ.get("APPDATA", Path.home())) / "Snippy" / "settings.json"
+MAC = sys.platform == "darwin"
+_CONFIG_DIR = Path.home() / "Library" / "Application Support" if MAC else Path(os.environ.get("APPDATA", Path.home()))
+SETTINGS_FILE = _CONFIG_DIR / "Snippy" / "settings.json"
 FORMATS = ("png", "jpg")
 ADDED_AFTER_0_1 = ("spotlight", "redact")  # Dateien ohne "known" stammen aus 0.1 und kennen diese noch nicht
 
@@ -19,7 +22,8 @@ ADDED_AFTER_0_1 = ("spotlight", "redact")  # Dateien ohne "known" stammen aus 0.
 def defaults() -> dict:
     pictures = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.PicturesLocation)
     return {
-        "hotkey": "F10",
+        # Mac: F-Tasten steuern dort meist Helligkeit und Ton, Cmd+Shift+3/4/5 sind macOS' eigene Bildschirmfotos
+        "hotkey": "Cmd+Shift+2" if MAC else "F10",
         "quick_hotkey": "",  # Schnellkopie: markieren und sofort kopieren; leer = aus
         "save_dir": str(Path(pictures) / "Snippy"),
         "format": "png",

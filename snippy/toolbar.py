@@ -11,6 +11,9 @@ from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QToolButton, QV
 from . import annotations, style
 from .i18n import t
 
+if style.MAC:
+    from . import macos
+
 SWATCH = 22  # Kantenlänge der Farbfelder
 COLORS = ("#FF3B30", "#FF9500", "#FFCC00", "#34C759", "#1A9FFF", "#AF52DE", "#000000", "#FFFFFF")
 TOOL_TIPS = {
@@ -21,6 +24,8 @@ TOOL_TIPS = {
 }
 ICON_UNDO, ICON_REDO = "", ""
 ICON_EDIT = ""  # Stift aus Segoe Fluent Icons
+if style.MAC:  # wie in style.py
+    ICON_UNDO, ICON_REDO, ICON_EDIT = "↶", "↷", "✎"
 HISTORY_TIPS = {"undo": "Rückgängig (Strg+Z)", "redo": "Wiederholen (Strg+Y)"}  # immer bei den Werkzeugen
 # Knöpfe rechts davon, in dieser Reihenfolge; im Einstellungsfenster einzeln abwählbar
 ACTION_TIPS = {
@@ -32,6 +37,15 @@ ACTION_TIPS = {
 ACTIONS = tuple(ACTION_TIPS)
 ACTION_GLYPHS = {"undo": ICON_UNDO, "redo": ICON_REDO, "pin": style.ICON_PIN, "save": style.ICON_SAVE,
                  "close": style.ICON_CLOSE, "copy": style.ICON_COPY}  # "ocr" und "redact" sind gezeichnet
+# Mac: Systemsymbole statt der Zeichen oben (die gibt es nur als Ersatz, falls ein Symbol fehlt)
+SF_SYMBOLS = {"edit": "pencil", "undo": "arrow.uturn.backward", "redo": "arrow.uturn.forward", "pin": "pin",
+              "save": "square.and.arrow.down", "copy": "doc.on.doc", "close": "xmark"}
+
+
+def _mac_icon(name: str) -> QIcon | None:
+    if not style.MAC or name not in SF_SYMBOLS:
+        return None
+    return macos.symbol_icon(SF_SYMBOLS[name], style.PANEL_TEXT.name())
 
 
 def _ordered(names: tuple[str, ...], chosen: tuple[str, ...]) -> list[str]:
@@ -42,6 +56,8 @@ def button_icon(name: str) -> QIcon:
     """Icon eines Leisten-Knopfs als Bild, für den Leisten-Editor im Einstellungsfenster."""
     if name not in ACTION_GLYPHS:
         return tool_icon(name)
+    if (icon := _mac_icon(name)) is not None:
+        return icon
     pixmap = QPixmap(40, 40)
     pixmap.setDevicePixelRatio(2)
     pixmap.fill(Qt.transparent)
@@ -80,7 +96,7 @@ def tool_icon(kind: str) -> QIcon:
         p.setPen(QPen(QColor(232, 232, 232, 120), 5, Qt.SolidLine, Qt.RoundCap))
         p.drawLine(QPointF(4, 13), QPointF(16, 7))
     elif kind == "text":
-        font = QFont("Segoe UI")
+        font = QFont(style.UI_FONT)
         font.setPixelSize(15)
         p.setFont(font)
         p.drawText(QRectF(0, 0, 20, 20), Qt.AlignCenter, "T")
@@ -97,7 +113,7 @@ def tool_icon(kind: str) -> QIcon:
                     p.drawEllipse(QRectF(4 + col * 4, 4 + row * 4, 4, 4))
     elif kind == "counter":
         p.drawEllipse(QRectF(3.5, 3.5, 13, 13))
-        font = QFont("Segoe UI")
+        font = QFont(style.UI_FONT)
         font.setPixelSize(10)
         font.setBold(True)
         p.setFont(font)
@@ -223,6 +239,8 @@ class Toolbar(QFrame):
 
     def _button(self, layout, tip, glyph="", icon=None, checkable=False, name="", slot=None) -> QToolButton:
         button = QToolButton(self, toolTip=t(tip), checkable=checkable, objectName=name)
+        if icon is None:
+            icon = _mac_icon(name)
         if icon is not None:
             button.setIcon(icon)
             button.setIconSize(QSize(20, 20))
